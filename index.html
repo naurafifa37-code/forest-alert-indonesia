@@ -4,140 +4,94 @@
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 <title>FOREST ALERT INDONESIA — Pemantauan Risiko Kebakaran Hutan Nasional</title>
-<meta name="description" content="Platform digital pemantauan, informasi, dan peringatan dini kebakaran hutan dan lahan di seluruh Indonesia." />
 
 <script src="https://cdn.tailwindcss.com"></script>
 <script>
 tailwind.config = {
-  theme: {
-    extend: {
-      colors: {
-        forest: {
-          50:'#f0fdf4',100:'#dcfce7',200:'#bbf7d0',300:'#86efac',400:'#4ade80',
-          500:'#22c55e',600:'#16a34a',700:'#15803d',800:'#166534',900:'#14532d',950:'#052e16'
-        },
-        ember: {
-          50:'#fff7ed',100:'#ffedd5',200:'#fed7aa',300:'#fdba74',400:'#fb923c',
-          500:'#f97316',600:'#ea580c',700:'#c2410c',800:'#9a3412',900:'#7c2d12'
-        }
-      },
-      fontFamily: { sans: ['Inter','system-ui','sans-serif'] }
-    }
-  }
+  theme: { extend: {
+    colors: {
+      forest:{50:'#f0fdf4',100:'#dcfce7',200:'#bbf7d0',300:'#86efac',400:'#4ade80',500:'#22c55e',600:'#16a34a',700:'#15803d',800:'#166534',900:'#14532d',950:'#052e16'},
+      ember:{50:'#fff7ed',100:'#ffedd5',200:'#fed7aa',300:'#fdba74',400:'#fb923c',500:'#f97316',600:'#ea580c',700:'#c2410c',800:'#9a3412',900:'#7c2d12'}
+    },
+    fontFamily:{sans:['Inter','system-ui','sans-serif']}
+  }}
 }
 </script>
 
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
 
 <style>
-  html, body { scroll-behavior: smooth; }
-  body { font-family: 'Inter', system-ui, sans-serif; background:#f8fafc; color:#0f172a; }
-  ::-webkit-scrollbar { width: 10px; height: 10px; }
-  ::-webkit-scrollbar-track { background: #f1f5f9; }
-  ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 8px; }
-  ::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+  html,body{scroll-behavior:smooth;}
+  body{font-family:'Inter',system-ui,sans-serif;background:#f8fafc;color:#0f172a;}
 
-  /* Map */
-  #map { width:100%; height:100%; min-height:640px; border-radius:0; background:#dbeafe; }
-  .leaflet-container { font-family: 'Inter', sans-serif; background:#cfe6ff; }
-
-  .province-tooltip {
-    background: rgba(15,23,42,.95) !important;
-    border: none !important;
-    border-radius: 10px !important;
-    color:#fff !important;
-    font-weight: 600 !important;
-    font-size: 12px !important;
-    padding: 6px 10px !important;
-    box-shadow: 0 8px 24px rgba(0,0,0,.25) !important;
-    letter-spacing:.02em;
+  /* ============ MAP CONTAINER (FIXED) ============ */
+  #map{
+    position:absolute;
+    inset:0;
+    width:100%;
+    height:100%;
+    background:#dbeafe;
+    z-index:0;
   }
-  .province-tooltip::before { display:none !important; }
+  .leaflet-container{font-family:'Inter',sans-serif;background:#cfe6ff;}
 
-  .leaflet-control-zoom a {
-    background:#ffffff !important; color:#14532d !important;
-    border: 1px solid #e2e8f0 !important; font-weight: 700 !important;
+  .province-tooltip{
+    background:rgba(15,23,42,.95)!important;border:none!important;border-radius:10px!important;
+    color:#fff!important;font-weight:600!important;font-size:12px!important;
+    padding:6px 10px!important;box-shadow:0 8px 24px rgba(0,0,0,.25)!important;
   }
-  .leaflet-control-zoom a:hover { background:#f0fdf4 !important; }
-  .leaflet-control-attribution { font-size:10px !important; }
+  .province-tooltip::before{display:none!important;}
+  .leaflet-control-zoom a{background:#fff!important;color:#14532d!important;border:1px solid #e2e8f0!important;font-weight:700!important;}
+  .leaflet-control-zoom a:hover{background:#f0fdf4!important;}
+  .leaflet-control-attribution{font-size:10px!important;}
 
-  .legend-swatch { width:14px; height:14px; border-radius:4px; display:inline-block; vertical-align:middle; }
-
-  /* Detail panel slide */
-  #detailPanel { transition: transform .35s cubic-bezier(.4,0,.2,1), opacity .3s; }
-  #detailPanel.hidden-panel { transform: translateX(110%); opacity: 0; pointer-events:none; }
-
-  @media (max-width: 767px) {
-    #map { min-height: 480px; }
-    #detailPanel { transform: translateY(110%); }
-    #detailPanel.hidden-panel { transform: translateY(110%); }
+  .legend-swatch{width:14px;height:14px;border-radius:4px;display:inline-block;vertical-align:middle;}
+  #detailPanel{transition:transform .35s cubic-bezier(.4,0,.2,1),opacity .3s;}
+  #detailPanel.hidden-panel{transform:translateX(110%);opacity:0;pointer-events:none;}
+  @media(max-width:1023px){
+    #detailPanel{transform:translateY(110%);}
+    #detailPanel.hidden-panel{transform:translateY(110%);}
   }
 
-  /* Page transitions */
-  .page { animation: fadeUp .35s ease both; }
-  @keyframes fadeUp { from{opacity:0; transform:translateY(8px);} to{opacity:1; transform:translateY(0);} }
-
-  .hero-gradient {
+  .page{animation:fadeUp .35s ease both;}
+  @keyframes fadeUp{from{opacity:0;transform:translateY(8px);}to{opacity:1;transform:translateY(0);}}
+  .hero-gradient{
     background:
-      radial-gradient(1200px 500px at 15% 10%, rgba(34,197,94,.35), transparent 60%),
-      radial-gradient(900px 400px at 90% 20%, rgba(249,115,22,.25), transparent 60%),
-      linear-gradient(180deg, #052e16 0%, #14532d 45%, #166534 100%);
+      radial-gradient(1200px 500px at 15% 10%,rgba(34,197,94,.35),transparent 60%),
+      radial-gradient(900px 400px at 90% 20%,rgba(249,115,22,.25),transparent 60%),
+      linear-gradient(180deg,#052e16 0%,#14532d 45%,#166534 100%);
   }
-  .leaflet-pattern {
-    background-image: radial-gradient(rgba(255,255,255,.08) 1px, transparent 1px);
-    background-size: 22px 22px;
-  }
-
-  .stat-card { transition: transform .25s ease, box-shadow .25s ease; }
-  .stat-card:hover { transform: translateY(-3px); box-shadow: 0 16px 40px -12px rgba(20,83,45,.25); }
-
-  .chip { transition: all .2s; }
-  .chip.active { background:#166534; color:#fff; border-color:#166534; }
-
-  .biodiv-card:hover img { transform: scale(1.06); }
-  .biodiv-card img { transition: transform .6s ease; }
-
-  .pulse-dot { animation: pulse 2s infinite; }
-  @keyframes pulse { 0%{transform:scale(.9);opacity:1;} 70%{transform:scale(1.6);opacity:0;} 100%{opacity:0;} }
-
-  .leaflet-div-icon { background:transparent; border:none; }
-
-  .marker-pin {
-    width:22px; height:22px; border-radius:50% 50% 50% 0;
-    transform: rotate(-45deg); border:2px solid #fff;
-    box-shadow: 0 2px 8px rgba(0,0,0,.35);
-  }
-
-  input[type="range"] { accent-color: #16a34a; }
-
-  .fade-in { animation: fadeIn .4s ease both; }
-  @keyframes fadeIn { from{opacity:0;} to{opacity:1;} }
+  .leaflet-pattern{background-image:radial-gradient(rgba(255,255,255,.08) 1px,transparent 1px);background-size:22px 22px;}
+  .stat-card{transition:transform .25s ease,box-shadow .25s ease;}
+  .stat-card:hover{transform:translateY(-3px);box-shadow:0 16px 40px -12px rgba(20,83,45,.25);}
+  .chip{transition:all .2s;}
+  .chip.active{background:#166534;color:#fff;border-color:#166534;}
+  .pulse-dot{animation:pulse 2s infinite;}
+  @keyframes pulse{0%{transform:scale(.9);opacity:1;}70%{transform:scale(1.6);opacity:0;}100%{opacity:0;}}
+  .marker-pin{width:22px;height:22px;border-radius:50% 50% 50% 0;transform:rotate(-45deg);border:2px solid #fff;box-shadow:0 2px 8px rgba(0,0,0,.35);}
+  .fade-in{animation:fadeIn .4s ease both;}
+  @keyframes fadeIn{from{opacity:0;}to{opacity:1;}}
 </style>
 </head>
 <body class="antialiased">
 
-<!-- ============ NAVBAR ============ -->
+<!-- NAVBAR -->
 <header class="sticky top-0 z-[1000] bg-white/90 backdrop-blur-lg border-b border-slate-200">
   <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
     <div class="flex items-center justify-between h-16">
       <a href="#" onclick="showPage('home');return false;" class="flex items-center gap-2.5 group">
-        <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-forest-600 to-forest-900 flex items-center justify-center shadow-md shadow-forest-900/20 group-hover:scale-105 transition">
-          <svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M12 22c0-3.5-.5-6-2-8m2 8c0-3.5.5-6 2-8m-2 8v-3m-6.5 2c.5-3 2-5 4-6m7 6c-.5-3-2-5-4-6"/>
-            <path stroke-linecap="round" stroke-linejoin="round" d="M12 14c-3.5 0-6-2.5-6-6 0-.5 0-1 .2-1.5C7 7 8.5 7.5 10 7 9.5 5 10 3 12 2c2 1 2.5 3 2 5 1.5.5 3 0 3.8-.5.2.5.2 1 .2 1.5 0 3.5-2.5 6-6 6z"/>
-          </svg>
+        <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-forest-600 to-forest-900 flex items-center justify-center shadow-md">
+          <svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 22c0-3.5-.5-6-2-8m2 8c0-3.5.5-6 2-8m-2 8v-3m-6.5 2c.5-3 2-5 4-6m7 6c-.5-3-2-5-4-6"/><path stroke-linecap="round" stroke-linejoin="round" d="M12 14c-3.5 0-6-2.5-6-6 0-.5 0-1 .2-1.5C7 7 8.5 7.5 10 7 9.5 5 10 3 12 2c2 1 2.5 3 2 5 1.5.5 3 0 3.8-.5.2.5.2 1 .2 1.5 0 3.5-2.5 6-6 6z"/></svg>
         </div>
         <div class="leading-tight">
           <div class="font-extrabold text-forest-900 text-[15px] tracking-tight">FOREST ALERT</div>
           <div class="text-[10px] font-semibold text-ember-600 tracking-widest">INDONESIA</div>
         </div>
       </a>
-
       <nav class="hidden lg:flex items-center gap-1">
         <button onclick="showPage('home')" data-nav="home" class="nav-btn px-3.5 py-2 rounded-lg text-sm font-semibold text-slate-600 hover:text-forest-800 hover:bg-forest-50 transition">Beranda</button>
         <button onclick="showPage('map')" data-nav="map" class="nav-btn px-3.5 py-2 rounded-lg text-sm font-semibold text-slate-600 hover:text-forest-800 hover:bg-forest-50 transition">Peta Risiko</button>
@@ -146,7 +100,6 @@ tailwind.config = {
         <button onclick="showPage('report')" data-nav="report" class="nav-btn px-3.5 py-2 rounded-lg text-sm font-semibold text-slate-600 hover:text-forest-800 hover:bg-forest-50 transition">Laporan</button>
         <button onclick="showPage('education')" data-nav="education" class="nav-btn px-3.5 py-2 rounded-lg text-sm font-semibold text-slate-600 hover:text-forest-800 hover:bg-forest-50 transition">Edukasi</button>
       </nav>
-
       <div class="flex items-center gap-2">
         <div class="hidden sm:flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-ember-50 border border-ember-200">
           <span class="relative flex w-2 h-2">
@@ -155,28 +108,26 @@ tailwind.config = {
           </span>
           <span class="text-[11px] font-bold text-ember-700">DEMO DATA</span>
         </div>
-        <button onclick="toggleMobileNav()" class="lg:hidden p-2 rounded-lg hover:bg-slate-100">
+        <button onclick="document.getElementById('mobileNav').classList.toggle('hidden')" class="lg:hidden p-2 rounded-lg hover:bg-slate-100">
           <svg class="w-6 h-6 text-slate-700" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" d="M4 6h16M4 12h16M4 18h16"/></svg>
         </button>
       </div>
     </div>
   </div>
-
   <div id="mobileNav" class="hidden lg:hidden border-t border-slate-200 bg-white">
     <div class="px-4 py-3 flex flex-col gap-1">
-      <button onclick="showPage('home');toggleMobileNav()" class="text-left px-3 py-2.5 rounded-lg text-sm font-semibold text-slate-700 hover:bg-forest-50">Beranda</button>
-      <button onclick="showPage('map');toggleMobileNav()" class="text-left px-3 py-2.5 rounded-lg text-sm font-semibold text-slate-700 hover:bg-forest-50">Peta Risiko</button>
-      <button onclick="showPage('warning');toggleMobileNav()" class="text-left px-3 py-2.5 rounded-lg text-sm font-semibold text-slate-700 hover:bg-forest-50">Peringatan Dini</button>
-      <button onclick="showPage('biodiversity');toggleMobileNav()" class="text-left px-3 py-2.5 rounded-lg text-sm font-semibold text-slate-700 hover:bg-forest-50">Biodiversitas</button>
-      <button onclick="showPage('report');toggleMobileNav()" class="text-left px-3 py-2.5 rounded-lg text-sm font-semibold text-slate-700 hover:bg-forest-50">Laporan Masyarakat</button>
-      <button onclick="showPage('education');toggleMobileNav()" class="text-left px-3 py-2.5 rounded-lg text-sm font-semibold text-slate-700 hover:bg-forest-50">Edukasi Bioetika</button>
+      <button onclick="showPage('home');document.getElementById('mobileNav').classList.add('hidden')" class="text-left px-3 py-2.5 rounded-lg text-sm font-semibold text-slate-700 hover:bg-forest-50">Beranda</button>
+      <button onclick="showPage('map');document.getElementById('mobileNav').classList.add('hidden')" class="text-left px-3 py-2.5 rounded-lg text-sm font-semibold text-slate-700 hover:bg-forest-50">Peta Risiko</button>
+      <button onclick="showPage('warning');document.getElementById('mobileNav').classList.add('hidden')" class="text-left px-3 py-2.5 rounded-lg text-sm font-semibold text-slate-700 hover:bg-forest-50">Peringatan Dini</button>
+      <button onclick="showPage('biodiversity');document.getElementById('mobileNav').classList.add('hidden')" class="text-left px-3 py-2.5 rounded-lg text-sm font-semibold text-slate-700 hover:bg-forest-50">Biodiversitas</button>
+      <button onclick="showPage('report');document.getElementById('mobileNav').classList.add('hidden')" class="text-left px-3 py-2.5 rounded-lg text-sm font-semibold text-slate-700 hover:bg-forest-50">Laporan</button>
+      <button onclick="showPage('education');document.getElementById('mobileNav').classList.add('hidden')" class="text-left px-3 py-2.5 rounded-lg text-sm font-semibold text-slate-700 hover:bg-forest-50">Edukasi</button>
     </div>
   </div>
 </header>
 
-<!-- ============ PAGE: HOME ============ -->
+<!-- HOME -->
 <main id="page-home" class="page">
-  <!-- HERO -->
   <section class="hero-gradient relative overflow-hidden">
     <div class="absolute inset-0 leaflet-pattern opacity-60"></div>
     <div class="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16 sm:py-24">
@@ -190,42 +141,27 @@ tailwind.config = {
             Protect Our Forest,<br/>
             <span class="bg-gradient-to-r from-ember-300 to-ember-500 bg-clip-text text-transparent">Protect Our Future.</span>
           </h1>
-          <p class="mt-5 text-base sm:text-lg text-forest-100/90 max-w-xl leading-relaxed">
-            Platform digital pemantauan, informasi, dan peringatan dini kebakaran hutan dan lahan di seluruh Indonesia — dari Aceh hingga Papua.
-          </p>
+          <p class="mt-5 text-base sm:text-lg text-forest-100/90 max-w-xl leading-relaxed">Platform digital pemantauan, informasi, dan peringatan dini kebakaran hutan dan lahan di seluruh Indonesia — dari Aceh hingga Papua.</p>
           <p class="mt-3 text-sm text-forest-200/80 italic">"Detect the Risk, Protect the Biodiversity, Preserve the Future."</p>
           <div class="mt-8 flex flex-wrap gap-3">
-            <button onclick="showPage('map')" class="px-6 py-3 rounded-xl bg-white text-forest-900 font-bold text-sm hover:bg-forest-50 transition shadow-xl shadow-black/20 flex items-center gap-2">
+            <button onclick="showPage('map')" class="px-6 py-3 rounded-xl bg-white text-forest-900 font-bold text-sm hover:bg-forest-50 transition shadow-xl flex items-center gap-2">
               <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 20l-5.447-2.724A1 1 0 013 16.382V5.618a1 1 0 011.447-.894L9 7m0 13l6-3m-6 3V7m6 10l4.553 2.276A1 1 0 0021 18.382V7.618a1 1 0 00-.553-.894L15 4m0 13V4m0 0L9 7"/></svg>
               Lihat Peta Risiko
             </button>
-            <button onclick="showPage('warning')" class="px-6 py-3 rounded-xl bg-ember-500 hover:bg-ember-600 text-white font-bold text-sm transition shadow-xl shadow-ember-900/30 flex items-center gap-2">
+            <button onclick="showPage('warning')" class="px-6 py-3 rounded-xl bg-ember-500 hover:bg-ember-600 text-white font-bold text-sm transition shadow-xl flex items-center gap-2">
               <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01M5 19h14a2 2 0 001.84-2.75L13.74 4a2 2 0 00-3.5 0L3.16 16.25A2 2 0 005 19z"/></svg>
               Peringatan Dini
             </button>
           </div>
-
           <div class="mt-10 grid grid-cols-3 gap-4 max-w-lg">
-            <div>
-              <div class="text-3xl font-extrabold text-white" id="statProv">38</div>
-              <div class="text-[11px] font-semibold text-forest-200 uppercase tracking-wider mt-1">Provinsi Dipantau</div>
-            </div>
-            <div>
-              <div class="text-3xl font-extrabold text-ember-300" id="statHotspot">—</div>
-              <div class="text-[11px] font-semibold text-forest-200 uppercase tracking-wider mt-1">Hotspot Aktif</div>
-            </div>
-            <div>
-              <div class="text-3xl font-extrabold text-white" id="statRisk">—</div>
-              <div class="text-[11px] font-semibold text-forest-200 uppercase tracking-wider mt-1">Risiko Tinggi+</div>
-            </div>
+            <div><div class="text-3xl font-extrabold text-white">38</div><div class="text-[11px] font-semibold text-forest-200 uppercase tracking-wider mt-1">Provinsi Dipantau</div></div>
+            <div><div class="text-3xl font-extrabold text-ember-300" id="statHotspot">—</div><div class="text-[11px] font-semibold text-forest-200 uppercase tracking-wider mt-1">Hotspot Aktif</div></div>
+            <div><div class="text-3xl font-extrabold text-white" id="statRisk">—</div><div class="text-[11px] font-semibold text-forest-200 uppercase tracking-wider mt-1">Risiko Tinggi+</div></div>
           </div>
         </div>
-
         <div class="hidden lg:block">
-          <div class="relative rounded-3xl overflow-hidden shadow-2xl shadow-black/40 ring-1 ring-white/20">
-            <img src="https://images.unsplash.com/photo-1518391846015-55a9cc003b25?auto=format&fit=crop&w=1200&q=80"
-                 alt="Hutan tropis Indonesia" class="w-full h-[420px] object-cover" loading="lazy"
-                 onerror="this.style.display='none';this.parentElement.classList.add('bg-gradient-to-br','from-forest-700','to-forest-900');this.parentElement.style.height='420px'"/>
+          <div class="relative rounded-3xl overflow-hidden shadow-2xl ring-1 ring-white/20 bg-gradient-to-br from-forest-700 to-forest-900" style="height:420px;">
+            <img src="https://images.unsplash.com/photo-1518391846015-55a9cc003b25?auto=format&fit=crop&w=1200&q=80" alt="Hutan tropis" class="w-full h-full object-cover" loading="lazy" onerror="this.style.display='none'"/>
             <div class="absolute inset-0 bg-gradient-to-t from-forest-950/80 via-transparent to-transparent"></div>
             <div class="absolute bottom-4 left-4 right-4">
               <div class="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-white/15 backdrop-blur border border-white/25">
@@ -239,25 +175,17 @@ tailwind.config = {
     </div>
   </section>
 
-  <!-- DASHBOARD -->
   <section class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-14">
     <div class="flex items-end justify-between mb-6 flex-wrap gap-3">
       <div>
         <h2 class="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight">Dashboard Pemantauan Nasional</h2>
         <p class="text-sm text-slate-500 mt-1">Ringkasan kondisi risiko kebakaran hutan seluruh Indonesia · <span class="inline-flex items-center gap-1 text-ember-600 font-bold"><span class="w-1.5 h-1.5 rounded-full bg-ember-500"></span>Data simulasi (DEMO)</span></p>
       </div>
-      <button onclick="showPage('map')" class="text-sm font-bold text-forest-700 hover:text-forest-900 inline-flex items-center gap-1.5">
-        Lihat peta lengkap
-        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M13 7l5 5m0 0l-5 5m5-5H6"/></svg>
-      </button>
+      <button onclick="showPage('map')" class="text-sm font-bold text-forest-700 hover:text-forest-900 inline-flex items-center gap-1.5">Lihat peta lengkap →</button>
     </div>
-
     <div class="grid grid-cols-2 lg:grid-cols-5 gap-4">
       <div class="stat-card bg-white rounded-2xl p-5 border border-slate-200 shadow-sm">
-        <div class="flex items-center justify-between">
-          <span class="text-xs font-bold text-slate-500 uppercase tracking-wider">Provinsi</span>
-          <div class="w-8 h-8 rounded-lg bg-forest-50 flex items-center justify-center"><svg class="w-4 h-4 text-forest-700" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3.055 11H5a2 2 0 012 2v1a2 2 0 002 2 2 2 0 012 2v2.945M8 3.935V5.5A2.5 2.5 0 0010.5 8h.5a2 2 0 012 2 2 2 0 104 0 2 2 0 012-2h1.064M15 20.488V18a2 2 0 012-2h3.064"/></svg></div>
-        </div>
+        <div class="text-xs font-bold text-slate-500 uppercase tracking-wider">Provinsi</div>
         <div class="text-3xl font-extrabold text-slate-900 mt-3">38</div>
         <div class="text-xs text-slate-500 mt-1">Terdaftar & dipantau</div>
       </div>
@@ -282,37 +210,26 @@ tailwind.config = {
         <div class="text-xs text-slate-500 mt-1">Siaga darurat</div>
       </div>
     </div>
-
     <div class="grid lg:grid-cols-3 gap-6 mt-6">
       <div class="lg:col-span-2 bg-white rounded-2xl border border-slate-200 shadow-sm p-5">
         <div class="flex items-center justify-between mb-4">
-          <div>
-            <h3 class="font-bold text-slate-900">Distribusi Tingkat Risiko Provinsi</h3>
-            <p class="text-xs text-slate-500">Berdasarkan klasifikasi nasional</p>
-          </div>
+          <div><h3 class="font-bold text-slate-900">Distribusi Tingkat Risiko Provinsi</h3><p class="text-xs text-slate-500">Berdasarkan klasifikasi nasional</p></div>
           <span class="text-[10px] font-bold px-2 py-1 rounded-md bg-ember-50 text-ember-700 border border-ember-200">DEMO</span>
         </div>
         <div class="h-64"><canvas id="chartRiskDist"></canvas></div>
       </div>
       <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5">
         <div class="flex items-center justify-between mb-4">
-          <div>
-            <h3 class="font-bold text-slate-900">Top 5 Hotspot</h3>
-            <p class="text-xs text-slate-500">Provinsi dengan hotspot tertinggi</p>
-          </div>
+          <div><h3 class="font-bold text-slate-900">Top 5 Hotspot</h3><p class="text-xs text-slate-500">Provinsi dengan hotspot tertinggi</p></div>
           <span class="text-[10px] font-bold px-2 py-1 rounded-md bg-ember-50 text-ember-700 border border-ember-200">DEMO</span>
         </div>
         <div class="h-64"><canvas id="chartTopHotspot"></canvas></div>
       </div>
     </div>
-
     <div class="grid lg:grid-cols-3 gap-6 mt-6">
       <div class="lg:col-span-2 bg-white rounded-2xl border border-slate-200 shadow-sm p-5">
         <div class="flex items-center justify-between mb-4">
-          <div>
-            <h3 class="font-bold text-slate-900">Tren Hotspot 14 Hari Terakhir</h3>
-            <p class="text-xs text-slate-500">Akumulasi seluruh Indonesia</p>
-          </div>
+          <div><h3 class="font-bold text-slate-900">Tren Hotspot 14 Hari Terakhir</h3><p class="text-xs text-slate-500">Akumulasi seluruh Indonesia</p></div>
           <span class="text-[10px] font-bold px-2 py-1 rounded-md bg-ember-50 text-ember-700 border border-ember-200">DEMO</span>
         </div>
         <div class="h-64"><canvas id="chartTrend"></canvas></div>
@@ -322,49 +239,43 @@ tailwind.config = {
         <ul class="space-y-3 text-sm">
           <li class="flex items-start gap-2.5"><span class="mt-0.5 w-1.5 h-1.5 rounded-full bg-forest-600"></span><div><b class="text-slate-800">BMKG</b><p class="text-xs text-slate-500">Cuaca, suhu, kelembapan, curah hujan</p></div></li>
           <li class="flex items-start gap-2.5"><span class="mt-0.5 w-1.5 h-1.5 rounded-full bg-forest-600"></span><div><b class="text-slate-800">BNPB</b><p class="text-xs text-slate-500">Data kejadian bencana karhutla</p></div></li>
-          <li class="flex items-start gap-2.5"><span class="mt-0.5 w-1.5 h-1.5 rounded-full bg-forest-600"></span><div><b class="text-slate-800">SiPongi+ (Kemenhut)</b><p class="text-xs text-slate-500">Titik panas & luas terbakar</p></div></li>
+          <li class="flex items-start gap-2.5"><span class="mt-0.5 w-1.5 h-1.5 rounded-full bg-forest-600"></span><div><b class="text-slate-800">SiPongi+</b><p class="text-xs text-slate-500">Titik panas & luas terbakar</p></div></li>
           <li class="flex items-start gap-2.5"><span class="mt-0.5 w-1.5 h-1.5 rounded-full bg-forest-600"></span><div><b class="text-slate-800">InaRISK</b><p class="text-xs text-slate-500">Indeks risiko bencana</p></div></li>
-          <li class="flex items-start gap-2.5"><span class="mt-0.5 w-1.5 h-1.5 rounded-full bg-slate-400"></span><div><b class="text-slate-800">Laporan Masyarakat</b><p class="text-xs text-slate-500">Setelah verifikasi lapangan</p></div></li>
         </ul>
         <div class="mt-4 p-3 rounded-xl bg-slate-50 border border-slate-200">
-          <p class="text-[11px] text-slate-600 leading-relaxed"><b>Catatan:</b> Data yang ditampilkan saat ini adalah simulasi untuk keperluan demonstrasi. Integrasi data resmi aktual memerlukan API gateway dan otorisasi dari instansi terkait.</p>
+          <p class="text-[11px] text-slate-600 leading-relaxed"><b>Catatan:</b> Data saat ini simulasi untuk demonstrasi. Integrasi resmi memerlukan API gateway & otorisasi instansi.</p>
         </div>
       </div>
     </div>
   </section>
 
-  <!-- QUICK LINKS -->
   <section class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pb-16">
     <div class="grid sm:grid-cols-2 lg:grid-cols-4 gap-4">
-      <button onclick="showPage('map')" class="text-left group bg-gradient-to-br from-forest-800 to-forest-950 rounded-2xl p-6 text-white hover:shadow-2xl hover:shadow-forest-900/30 transition relative overflow-hidden">
+      <button onclick="showPage('map')" class="text-left group bg-gradient-to-br from-forest-800 to-forest-950 rounded-2xl p-6 text-white hover:shadow-2xl transition relative overflow-hidden">
         <div class="absolute -right-6 -top-6 w-24 h-24 rounded-full bg-white/5 group-hover:scale-110 transition"></div>
         <svg class="w-8 h-8 mb-3 text-forest-300" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 20l-5.447-2.724A1 1 0 013 16.382V5.618a1 1 0 011.447-.894L9 7m0 13l6-3m-6 3V7m6 10l4.553 2.276A1 1 0 0021 18.382V7.618a1 1 0 00-.553-.894L15 4m0 13V4m0 0L9 7"/></svg>
-        <h3 class="font-bold text-lg">Peta Risiko</h3>
-        <p class="text-xs text-forest-200 mt-1">38 provinsi · interaktif · sampai kabupaten</p>
+        <h3 class="font-bold text-lg">Peta Risiko</h3><p class="text-xs text-forest-200 mt-1">38 provinsi · interaktif · sampai kabupaten</p>
       </button>
-      <button onclick="showPage('warning')" class="text-left group bg-gradient-to-br from-ember-600 to-ember-800 rounded-2xl p-6 text-white hover:shadow-2xl hover:shadow-ember-900/30 transition relative overflow-hidden">
+      <button onclick="showPage('warning')" class="text-left group bg-gradient-to-br from-ember-600 to-ember-800 rounded-2xl p-6 text-white hover:shadow-2xl transition relative overflow-hidden">
         <div class="absolute -right-6 -top-6 w-24 h-24 rounded-full bg-white/10 group-hover:scale-110 transition"></div>
         <svg class="w-8 h-8 mb-3 text-white/80" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01M5 19h14a2 2 0 001.84-2.75L13.74 4a2 2 0 00-3.5 0L3.16 16.25A2 2 0 005 19z"/></svg>
-        <h3 class="font-bold text-lg">Peringatan Dini</h3>
-        <p class="text-xs text-ember-100 mt-1">Notifikasi risiko berbasis data resmi</p>
+        <h3 class="font-bold text-lg">Peringatan Dini</h3><p class="text-xs text-ember-100 mt-1">Notifikasi risiko berbasis data resmi</p>
       </button>
       <button onclick="showPage('biodiversity')" class="text-left group bg-white border border-slate-200 rounded-2xl p-6 hover:shadow-xl transition relative overflow-hidden">
         <div class="absolute -right-6 -top-6 w-24 h-24 rounded-full bg-forest-50 group-hover:scale-110 transition"></div>
         <svg class="w-8 h-8 mb-3 text-forest-700" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 3v1m6.5 12c0 3.5-3 6-6.5 6s-6.5-2.5-6.5-6c0-3 2-5.5 4-7m5 7c0-3-2-5.5-4-7m-4 7h8"/></svg>
-        <h3 class="font-bold text-lg text-slate-900">Biodiversitas</h3>
-        <p class="text-xs text-slate-500 mt-1">Flora, fauna, dan ekosistem Indonesia</p>
+        <h3 class="font-bold text-lg text-slate-900">Biodiversitas</h3><p class="text-xs text-slate-500 mt-1">Flora, fauna, dan ekosistem Indonesia</p>
       </button>
       <button onclick="showPage('report')" class="text-left group bg-white border border-slate-200 rounded-2xl p-6 hover:shadow-xl transition relative overflow-hidden">
         <div class="absolute -right-6 -top-6 w-24 h-24 rounded-full bg-ember-50 group-hover:scale-110 transition"></div>
         <svg class="w-8 h-8 mb-3 text-ember-600" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/></svg>
-        <h3 class="font-bold text-lg text-slate-900">Lapor</h3>
-        <p class="text-xs text-slate-500 mt-1">Sampaikan indikasi karhutla di sekitar Anda</p>
+        <h3 class="font-bold text-lg text-slate-900">Lapor</h3><p class="text-xs text-slate-500 mt-1">Sampaikan indikasi karhutla</p>
       </button>
     </div>
   </section>
 </main>
 
-<!-- ============ PAGE: MAP ============ -->
+<!-- MAP PAGE -->
 <main id="page-map" class="page hidden">
   <section class="max-w-[1600px] mx-auto px-2 sm:px-4 py-4 sm:py-6">
     <div class="mb-4 flex flex-wrap items-end justify-between gap-3 px-2">
@@ -389,14 +300,13 @@ tailwind.config = {
       <!-- SIDEBAR -->
       <aside class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden order-2 lg:order-1">
         <div class="p-4 border-b border-slate-100">
-          <label class="block text-xs font-bold text-slate-700 mb-1.5">Cari provinsi / kabupaten / kota</label>
+          <label class="block text-xs font-bold text-slate-700 mb-1.5">Cari provinsi / kabupaten</label>
           <div class="relative">
             <svg class="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
-            <input id="searchProv" type="text" placeholder="Contoh: Jawa Timur, Riau…" class="w-full pl-9 pr-3 py-2 rounded-lg border border-slate-200 text-sm focus:ring-2 focus:ring-forest-500 focus:border-forest-500 outline-none" oninput="filterProvinces(this.value)"/>
+            <input id="searchProv" type="text" placeholder="Contoh: Jawa Timur…" class="w-full pl-9 pr-3 py-2 rounded-lg border border-slate-200 text-sm focus:ring-2 focus:ring-forest-500 focus:border-forest-500 outline-none" oninput="filterProvinces(this.value)"/>
           </div>
           <div id="searchResults" class="mt-2 max-h-40 overflow-y-auto hidden rounded-lg border border-slate-200 divide-y divide-slate-100"></div>
         </div>
-
         <div class="p-4 border-b border-slate-100">
           <div class="text-xs font-bold text-slate-700 mb-2">Filter Tingkat Risiko</div>
           <div class="flex flex-wrap gap-1.5" id="riskFilters">
@@ -407,10 +317,9 @@ tailwind.config = {
             <button data-filter="sangat-tinggi" class="chip px-2.5 py-1 rounded-full border border-slate-200 text-[11px] font-bold text-slate-700">Sgt Tinggi</button>
           </div>
         </div>
-
         <div class="p-4 border-b border-slate-100">
           <div class="text-xs font-bold text-slate-700 mb-2">Filter Wilayah</div>
-          <select id="regionFilter" onchange="applyRegionFilter()" class="w-full px-3 py-2 rounded-lg border border-slate-200 text-sm bg-white focus:ring-2 focus:ring-forest-500 focus:border-forest-500 outline-none">
+          <select id="regionFilter" onchange="applyRegionFilter()" class="w-full px-3 py-2 rounded-lg border border-slate-200 text-sm bg-white outline-none">
             <option value="all">Seluruh Indonesia</option>
             <option value="Sumatra">Sumatra (10)</option>
             <option value="Jawa">Jawa (6)</option>
@@ -421,7 +330,6 @@ tailwind.config = {
             <option value="Papua">Papua (6)</option>
           </select>
         </div>
-
         <div class="p-4 max-h-[400px] overflow-y-auto">
           <div class="flex items-center justify-between mb-2">
             <div class="text-xs font-bold text-slate-700">Daftar Provinsi</div>
@@ -429,36 +337,34 @@ tailwind.config = {
           </div>
           <div id="provinceList" class="space-y-1"></div>
         </div>
-
         <div class="p-4 bg-slate-50 border-t border-slate-100">
           <div class="text-xs font-bold text-slate-700 mb-2">Legenda</div>
           <div class="space-y-1.5 text-xs">
             <div class="flex items-center gap-2"><span class="legend-swatch" style="background:#22c55e"></span><span class="text-slate-600">Risiko Rendah</span></div>
             <div class="flex items-center gap-2"><span class="legend-swatch" style="background:#eab308"></span><span class="text-slate-600">Risiko Sedang</span></div>
             <div class="flex items-center gap-2"><span class="legend-swatch" style="background:#f97316"></span><span class="text-slate-600">Risiko Tinggi</span></div>
-            <div class="flex items-center gap-2"><span class="legend-swatch" style="background:#dc2626"></span><span class="text-slate-600">Risiko Sangat Tinggi</span></div>
-            <div class="flex items-center gap-2"><span class="legend-swatch" style="background:#9ca3af"></span><span class="text-slate-600">Data Belum Tersedia</span></div>
+            <div class="flex items-center gap-2"><span class="legend-swatch" style="background:#dc2626"></span><span class="text-slate-600">Sangat Tinggi</span></div>
+            <div class="flex items-center gap-2"><span class="legend-swatch" style="background:#9ca3af"></span><span class="text-slate-600">Belum Tersedia</span></div>
           </div>
         </div>
       </aside>
 
-      <!-- MAP AREA -->
-      <div class="relative rounded-2xl overflow-hidden shadow-xl shadow-slate-900/10 ring-1 ring-slate-200 order-1 lg:order-2 bg-slate-100" style="min-height: 74vh;">
-        <div id="map" class="w-full h-full"></div>
+      <!-- MAP AREA (FIXED HEIGHT) -->
+      <div class="relative rounded-2xl overflow-hidden shadow-xl ring-1 ring-slate-200 order-1 lg:order-2 bg-slate-100"
+           style="height: 74vh; min-height: 500px;">
+        <div id="map"></div>
 
-        <!-- LOADING overlay -->
-        <div id="mapLoader" class="absolute inset-0 z-[500] flex items-center justify-center bg-slate-100/90 backdrop-blur-sm">
-          <div class="text-center">
+        <div id="mapLoader" class="absolute inset-0 z-[500] flex items-center justify-center bg-slate-100/95 backdrop-blur-sm">
+          <div class="text-center px-4">
             <div class="inline-block w-12 h-12 border-4 border-forest-200 border-t-forest-700 rounded-full animate-spin"></div>
             <p class="mt-3 text-sm font-bold text-slate-700">Memuat peta Indonesia…</p>
             <p class="text-xs text-slate-500 mt-1">Mengambil batas administrasi provinsi</p>
           </div>
         </div>
 
-        <!-- TOP overlay: compact summary -->
-        <div class="absolute top-3 left-3 right-3 z-[400] flex justify-between items-start gap-2 pointer-events-none">
+        <div class="absolute top-3 left-3 z-[400] pointer-events-none">
           <div class="bg-white/95 backdrop-blur rounded-xl shadow-lg border border-slate-200 px-3 py-2 pointer-events-auto">
-            <div class="text-[10px] font-bold text-slate-500 uppercase tracking-wider">Ringkasan Nasional</div>
+            <div class="text-[10px] font-bold text-slate-500 uppercase tracking-wider">Ringkasan</div>
             <div class="flex items-center gap-3 mt-1 text-xs">
               <span class="flex items-center gap-1"><span class="legend-swatch" style="background:#22c55e;width:8px;height:8px"></span><b id="miniRendah">0</b></span>
               <span class="flex items-center gap-1"><span class="legend-swatch" style="background:#eab308;width:8px;height:8px"></span><b id="miniSedang">0</b></span>
@@ -468,9 +374,8 @@ tailwind.config = {
           </div>
         </div>
 
-        <!-- DETAIL PANEL -->
-        <div id="detailPanel" class="hidden-panel absolute top-3 right-3 bottom-3 w-[360px] max-w-[calc(100%-24px)] z-[450] bg-white rounded-2xl shadow-2xl shadow-slate-900/30 border border-slate-200 overflow-hidden flex flex-col">
-          <div id="detailHeader" class="p-4 border-b border-slate-100 flex-shrink-0 bg-gradient-to-br from-forest-800 to-forest-950 text-white">
+        <div id="detailPanel" class="hidden-panel absolute top-3 right-3 bottom-3 w-[360px] max-w-[calc(100%-24px)] z-[450] bg-white rounded-2xl shadow-2xl border border-slate-200 overflow-hidden flex flex-col">
+          <div class="p-4 border-b border-slate-100 flex-shrink-0 bg-gradient-to-br from-forest-800 to-forest-950 text-white">
             <div class="flex items-start justify-between gap-2">
               <div>
                 <div class="text-[10px] font-bold text-forest-300 uppercase tracking-widest" id="detailRegion">—</div>
@@ -485,93 +390,58 @@ tailwind.config = {
               <div class="text-[10px] text-forest-200" id="detailUpdated">—</div>
             </div>
           </div>
-
           <div class="overflow-y-auto p-4 flex-1">
             <div class="grid grid-cols-2 gap-2.5">
-              <div class="rounded-xl bg-slate-50 border border-slate-100 p-3">
-                <div class="text-[10px] font-bold text-slate-500 uppercase">Suhu</div>
-                <div class="text-lg font-extrabold text-slate-900 mt-0.5" id="detailTemp">—</div>
-              </div>
-              <div class="rounded-xl bg-slate-50 border border-slate-100 p-3">
-                <div class="text-[10px] font-bold text-slate-500 uppercase">Kelembapan</div>
-                <div class="text-lg font-extrabold text-slate-900 mt-0.5" id="detailHumid">—</div>
-              </div>
-              <div class="rounded-xl bg-slate-50 border border-slate-100 p-3">
-                <div class="text-[10px] font-bold text-slate-500 uppercase">Curah Hujan</div>
-                <div class="text-lg font-extrabold text-slate-900 mt-0.5" id="detailRain">—</div>
-              </div>
-              <div class="rounded-xl bg-slate-50 border border-slate-100 p-3">
-                <div class="text-[10px] font-bold text-slate-500 uppercase">Hotspot</div>
-                <div class="text-lg font-extrabold text-ember-600 mt-0.5" id="detailHotspot">—</div>
-              </div>
+              <div class="rounded-xl bg-slate-50 border border-slate-100 p-3"><div class="text-[10px] font-bold text-slate-500 uppercase">Suhu</div><div class="text-lg font-extrabold text-slate-900 mt-0.5" id="detailTemp">—</div></div>
+              <div class="rounded-xl bg-slate-50 border border-slate-100 p-3"><div class="text-[10px] font-bold text-slate-500 uppercase">Kelembapan</div><div class="text-lg font-extrabold text-slate-900 mt-0.5" id="detailHumid">—</div></div>
+              <div class="rounded-xl bg-slate-50 border border-slate-100 p-3"><div class="text-[10px] font-bold text-slate-500 uppercase">Curah Hujan</div><div class="text-lg font-extrabold text-slate-900 mt-0.5" id="detailRain">—</div></div>
+              <div class="rounded-xl bg-slate-50 border border-slate-100 p-3"><div class="text-[10px] font-bold text-slate-500 uppercase">Hotspot</div><div class="text-lg font-extrabold text-ember-600 mt-0.5" id="detailHotspot">—</div></div>
             </div>
-
             <div class="mt-4">
               <div class="text-[11px] font-bold text-slate-700 mb-1.5">📊 Kondisi Wilayah</div>
               <p class="text-xs text-slate-600 leading-relaxed" id="detailDesc">—</p>
             </div>
-
             <div class="mt-4">
               <div class="text-[11px] font-bold text-slate-700 mb-1.5">🛡️ Rekomendasi Pencegahan</div>
               <ul id="detailRecs" class="space-y-1.5 text-xs text-slate-600"></ul>
             </div>
-
             <div id="detailJatim" class="mt-4 hidden">
-              <div class="text-[11px] font-bold text-ember-700 mb-1.5 flex items-center gap-1">
-                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M17.657 16.657L13.414 20.9a2 2 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z"/><path stroke-linecap="round" stroke-linejoin="round" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
-                Kawasan Prioritas Jawa Timur
-              </div>
+              <div class="text-[11px] font-bold text-ember-700 mb-1.5">📍 Kawasan Prioritas Jawa Timur</div>
               <div class="space-y-1.5 text-xs" id="detailJatimList"></div>
             </div>
-
             <div class="mt-4 pt-3 border-t border-slate-100 text-[10px] text-slate-500 space-y-0.5">
-              <div><b>Sumber:</b> <span id="detailSource">BMKG · SiPongi+ · InaRISK</span></div>
-              <div><b>Metode:</b> Klasifikasi ambang hotspot, suhu, kelembapan, curah hujan, dan indeks kekeringan (demonstrasi).</div>
+              <div><b>Sumber:</b> BMKG · SiPongi+ · InaRISK</div>
+              <div><b>Metode:</b> Klasifikasi ambang hotspot, suhu, kelembapan, curah hujan (demonstrasi).</div>
             </div>
           </div>
         </div>
       </div>
     </div>
 
-    <!-- JAWA TIMUR PRIORITY -->
     <div class="mt-6 bg-gradient-to-br from-forest-900 to-forest-950 rounded-2xl p-6 sm:p-8 text-white relative overflow-hidden">
       <div class="absolute -right-16 -top-16 w-64 h-64 rounded-full bg-ember-500/10"></div>
-      <div class="absolute -left-16 -bottom-16 w-64 h-64 rounded-full bg-forest-400/10"></div>
       <div class="relative">
         <div class="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-ember-500/20 border border-ember-400/30 mb-3">
           <span class="w-1.5 h-1.5 rounded-full bg-ember-400"></span>
           <span class="text-[11px] font-bold text-ember-200 tracking-wider uppercase">Fokus Prioritas</span>
         </div>
         <h3 class="text-2xl font-extrabold">Pemantauan Terperinci: Jawa Timur</h3>
-        <p class="text-sm text-forest-100/80 mt-2 max-w-3xl">Jawa Timur menjadi wilayah prioritas pemantauan dengan perhatian khusus pada kawasan konservasi dan hutan lindung utama. Data ditampilkan hingga tingkat kabupaten/kota.</p>
+        <p class="text-sm text-forest-100/80 mt-2 max-w-3xl">Jawa Timur menjadi wilayah prioritas dengan perhatian khusus pada kawasan konservasi dan hutan lindung utama. Data ditampilkan hingga tingkat kabupaten/kota.</p>
         <div class="grid sm:grid-cols-2 lg:grid-cols-4 gap-3 mt-6">
-          <div class="bg-white/10 backdrop-blur rounded-xl p-4 border border-white/15">
-            <div class="font-bold text-sm">🏔️ Arjuno-Welirang</div>
-            <p class="text-[11px] text-forest-200 mt-1.5">Kawasan hutan pegunungan, potensi kebakaran semak & savana di lereng.</p>
-          </div>
-          <div class="bg-white/10 backdrop-blur rounded-xl p-4 border border-white/15">
-            <div class="font-bold text-sm">🌋 Bromo-Tengger-Semeru</div>
-            <p class="text-[11px] text-forest-200 mt-1.5">Taman Nasional, savana kering rentan saat musim kemarau.</p>
-          </div>
-          <div class="bg-white/10 backdrop-blur rounded-xl p-4 border border-white/15">
-            <div class="font-bold text-sm">🌾 Taman Nasional Baluran</div>
-            <p class="text-[11px] text-forest-200 mt-1.5">Savana "Afrika van Java", ekosistem unik rentan api rumput.</p>
-          </div>
-          <div class="bg-white/10 backdrop-blur rounded-xl p-4 border border-white/15">
-            <div class="font-bold text-sm">🌳 Taman Nasional Alas Purwo</div>
-            <p class="text-[11px] text-forest-200 mt-1.5">Hutan tropis dataran rendah, keragaman hayati tinggi.</p>
-          </div>
+          <div class="bg-white/10 backdrop-blur rounded-xl p-4 border border-white/15"><div class="font-bold text-sm">🏔️ Arjuno-Welirang</div><p class="text-[11px] text-forest-200 mt-1.5">Kawasan hutan pegunungan, potensi kebakaran semak.</p></div>
+          <div class="bg-white/10 backdrop-blur rounded-xl p-4 border border-white/15"><div class="font-bold text-sm">🌋 Bromo-Tengger-Semeru</div><p class="text-[11px] text-forest-200 mt-1.5">Taman Nasional, savana kering rentan kemarau.</p></div>
+          <div class="bg-white/10 backdrop-blur rounded-xl p-4 border border-white/15"><div class="font-bold text-sm">🌾 TN Baluran</div><p class="text-[11px] text-forest-200 mt-1.5">Savana "Afrika van Java", rentan api rumput.</p></div>
+          <div class="bg-white/10 backdrop-blur rounded-xl p-4 border border-white/15"><div class="font-bold text-sm">🌳 TN Alas Purwo</div><p class="text-[11px] text-forest-200 mt-1.5">Hutan tropis dataran rendah, keragaman tinggi.</p></div>
         </div>
         <button onclick="focusJawaTimur()" class="mt-6 px-5 py-2.5 rounded-xl bg-white text-forest-900 font-bold text-sm hover:bg-forest-50 transition inline-flex items-center gap-2">
-          Zoom ke Jawa Timur
-          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
+          Zoom ke Jawa Timur →
         </button>
       </div>
     </div>
   </section>
 </main>
 
-<!-- ============ PAGE: WARNING ============ -->
+<!-- WARNING PAGE -->
 <main id="page-warning" class="page hidden">
   <section class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
     <div class="max-w-3xl">
@@ -579,236 +449,138 @@ tailwind.config = {
       <h1 class="text-3xl sm:text-4xl font-extrabold text-slate-900 tracking-tight">Sistem Peringatan Dini Kebakaran Hutan</h1>
       <p class="text-slate-500 mt-2">Informasi peringatan berbasis kondisi cuaca, hotspot, dan laporan masyarakat terverifikasi.</p>
     </div>
-
     <div class="mt-6 flex items-center gap-3 p-4 rounded-xl bg-amber-50 border border-amber-200">
       <svg class="w-5 h-5 text-amber-600 flex-shrink-0" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01M5 19h14a2 2 0 001.84-2.75L13.74 4a2 2 0 00-3.5 0L3.16 16.25A2 2 0 005 19z"/></svg>
-      <p class="text-sm text-amber-900"><b>Data demonstrasi.</b> Peringatan di bawah merupakan simulasi untuk tujuan edukasi. Untuk peringatan resmi, pantau kanal BMKG, BNPB, dan SiPongi+.</p>
+      <p class="text-sm text-amber-900"><b>Data demonstrasi.</b> Peringatan di bawah adalah simulasi. Untuk peringatan resmi, pantau kanal BMKG, BNPB, dan SiPongi+.</p>
     </div>
-
     <div class="grid lg:grid-cols-2 gap-4 mt-6">
       <div class="bg-white rounded-2xl border-2 border-red-200 shadow-sm overflow-hidden">
         <div class="px-5 py-3 bg-red-50 border-b border-red-100 flex items-center justify-between">
           <div class="flex items-center gap-2"><span class="w-2 h-2 rounded-full bg-red-500 animate-pulse"></span><span class="text-xs font-extrabold text-red-800 uppercase tracking-wider">Siaga Darurat</span></div>
           <span class="text-[10px] font-bold text-red-600">SANGAT TINGGI</span>
         </div>
-        <div class="p-5">
-          <div class="font-extrabold text-lg text-slate-900">Riau, Sumatera Selatan, Kalimantan Tengah</div>
-          <p class="text-xs text-slate-500 mt-1">Hotspot signifikan · Suhu >32°C · Kelembapan &lt;65%</p>
-          <div class="mt-3 space-y-2 text-xs text-slate-700">
-            <div><b>Dasar:</b> Anomali panas & hotspot beruntun 3 hari terakhir.</div>
-            <div><b>Rekomendasi:</b> Larangan pembakaran lahan, patroli intensif, siagakan Manggala Agni.</div>
-          </div>
-        </div>
+        <div class="p-5"><div class="font-extrabold text-lg text-slate-900">Riau, Sumatera Selatan, Kalimantan Tengah</div><p class="text-xs text-slate-500 mt-1">Hotspot signifikan · Suhu &gt;32°C · Kelembapan &lt;65%</p><div class="mt-3 space-y-2 text-xs text-slate-700"><div><b>Dasar:</b> Anomali panas & hotspot beruntun.</div><div><b>Rekomendasi:</b> Larangan pembakaran, patroli intensif, siagakan Manggala Agni.</div></div></div>
       </div>
-
       <div class="bg-white rounded-2xl border-2 border-ember-200 shadow-sm overflow-hidden">
         <div class="px-5 py-3 bg-ember-50 border-b border-ember-100 flex items-center justify-between">
           <div class="flex items-center gap-2"><span class="w-2 h-2 rounded-full bg-ember-500"></span><span class="text-xs font-extrabold text-ember-800 uppercase tracking-wider">Waspada</span></div>
           <span class="text-[10px] font-bold text-ember-600">TINGGI</span>
         </div>
-        <div class="p-5">
-          <div class="font-extrabold text-lg text-slate-900">Jawa Timur, NTT, Sulawesi Selatan, Lampung</div>
-          <p class="text-xs text-slate-500 mt-1">Curah hujan rendah · Indikasi kekeringan permukaan</p>
-          <div class="mt-3 space-y-2 text-xs text-slate-700">
-            <div><b>Dasar:</b> Defisit curah hujan & potensi karhutla savana.</div>
-            <div><b>Rekomendasi:</b> Pembatasan aktivitas pembakaran, edukasi warga, pemantauan hotspot.</div>
-          </div>
-        </div>
+        <div class="p-5"><div class="font-extrabold text-lg text-slate-900">Jawa Timur, NTT, Sulawesi Selatan, Lampung</div><p class="text-xs text-slate-500 mt-1">Curah hujan rendah · Indikasi kekeringan permukaan</p><div class="mt-3 space-y-2 text-xs text-slate-700"><div><b>Dasar:</b> Defisit curah hujan & potensi karhutla savana.</div><div><b>Rekomendasi:</b> Pembatasan pembakaran, edukasi warga, pemantauan hotspot.</div></div></div>
       </div>
-
       <div class="bg-white rounded-2xl border-2 border-yellow-200 shadow-sm overflow-hidden">
         <div class="px-5 py-3 bg-yellow-50 border-b border-yellow-100 flex items-center justify-between">
           <div class="flex items-center gap-2"><span class="w-2 h-2 rounded-full bg-yellow-500"></span><span class="text-xs font-extrabold text-yellow-800 uppercase tracking-wider">Hati-hati</span></div>
           <span class="text-[10px] font-bold text-yellow-700">SEDANG</span>
         </div>
-        <div class="p-5">
-          <div class="font-extrabold text-lg text-slate-900">Jambi, Sumatera Utara, Kalimantan Barat, Sulawesi Tengah</div>
-          <p class="text-xs text-slate-500 mt-1">Beberapa hotspot terdeteksi · Cuaca panas</p>
-          <div class="mt-3 space-y-2 text-xs text-slate-700">
-            <div><b>Dasar:</b> Hotspot sporadis, kelembapan sedang.</div>
-            <div><b>Rekomendasi:</b> Tingkatkan kewaspadaan, hindari pembakaran terbuka.</div>
-          </div>
-        </div>
+        <div class="p-5"><div class="font-extrabold text-lg text-slate-900">Jambi, Sumatera Utara, Kalimantan Barat, Sulawesi Tengah</div><p class="text-xs text-slate-500 mt-1">Beberapa hotspot terdeteksi · Cuaca panas</p><div class="mt-3 space-y-2 text-xs text-slate-700"><div><b>Dasar:</b> Hotspot sporadis, kelembapan sedang.</div><div><b>Rekomendasi:</b> Tingkatkan kewaspadaan, hindari pembakaran terbuka.</div></div></div>
       </div>
-
       <div class="bg-white rounded-2xl border-2 border-green-200 shadow-sm overflow-hidden">
         <div class="px-5 py-3 bg-green-50 border-b border-green-100 flex items-center justify-between">
           <div class="flex items-center gap-2"><span class="w-2 h-2 rounded-full bg-green-500"></span><span class="text-xs font-extrabold text-green-800 uppercase tracking-wider">Aman</span></div>
           <span class="text-[10px] font-bold text-green-700">RENDAH</span>
         </div>
-        <div class="p-5">
-          <div class="font-extrabold text-lg text-slate-900">DKI Jakarta, DI Yogyakarta, Papua Pegunungan</div>
-          <p class="text-xs text-slate-500 mt-1">Curah hujan cukup · Kelembapan tinggi</p>
-          <div class="mt-3 space-y-2 text-xs text-slate-700">
-            <div><b>Dasar:</b> Tidak ada anomali signifikan.</div>
-            <div><b>Rekomendasi:</b> Pemantauan rutin.</div>
-          </div>
-        </div>
+        <div class="p-5"><div class="font-extrabold text-lg text-slate-900">DKI Jakarta, DIY, Papua Pegunungan</div><p class="text-xs text-slate-500 mt-1">Curah hujan cukup · Kelembapan tinggi</p><div class="mt-3 space-y-2 text-xs text-slate-700"><div><b>Dasar:</b> Tidak ada anomali signifikan.</div><div><b>Rekomendasi:</b> Pemantauan rutin.</div></div></div>
       </div>
     </div>
-
     <div class="mt-8 bg-white rounded-2xl border border-slate-200 shadow-sm p-5">
       <h3 class="font-bold text-slate-900 mb-1">Klasifikasi Peringatan</h3>
       <p class="text-xs text-slate-500 mb-4">Perbedaan status pada sistem Forest Alert Indonesia:</p>
       <div class="grid sm:grid-cols-3 gap-3 text-sm">
-        <div class="p-4 rounded-xl bg-slate-50 border border-slate-100">
-          <div class="font-bold text-slate-900">⚠️ Potensi Risiko</div>
-          <p class="text-xs text-slate-600 mt-1.5">Indikasi awal dari data cuaca & lingkungan yang mengarah pada kemungkinan karhutla.</p>
-        </div>
-        <div class="p-4 rounded-xl bg-ember-50 border border-ember-100">
-          <div class="font-bold text-ember-900">🔥 Indikasi Hotspot</div>
-          <p class="text-xs text-ember-800 mt-1.5">Terdeteksi titik panas satelit. Belum tentu kebakaran; dapat berupa sumber panas lain.</p>
-        </div>
-        <div class="p-4 rounded-xl bg-red-50 border border-red-100">
-          <div class="font-bold text-red-900">🚨 Kebakaran Terkonfirmasi</div>
-          <p class="text-xs text-red-800 mt-1.5">Kebakaran tervalidasi oleh laporan lapangan/instansi resmi. Perlu tindakan darurat.</p>
-        </div>
+        <div class="p-4 rounded-xl bg-slate-50 border border-slate-100"><div class="font-bold text-slate-900">⚠️ Potensi Risiko</div><p class="text-xs text-slate-600 mt-1.5">Indikasi awal dari data cuaca & lingkungan.</p></div>
+        <div class="p-4 rounded-xl bg-ember-50 border border-ember-100"><div class="font-bold text-ember-900">🔥 Indikasi Hotspot</div><p class="text-xs text-ember-800 mt-1.5">Terdeteksi titik panas satelit. Belum tentu kebakaran.</p></div>
+        <div class="p-4 rounded-xl bg-red-50 border border-red-100"><div class="font-bold text-red-900">🚨 Kebakaran Terkonfirmasi</div><p class="text-xs text-red-800 mt-1.5">Kebakaran tervalidasi. Perlu tindakan darurat.</p></div>
       </div>
     </div>
   </section>
 </main>
 
-<!-- ============ PAGE: BIODIVERSITY ============ -->
+<!-- BIODIVERSITY -->
 <main id="page-biodiversity" class="page hidden">
   <section class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
     <div class="max-w-3xl">
       <div class="text-[11px] font-bold text-forest-700 tracking-widest uppercase mb-1">Biodiversity Protection</div>
       <h1 class="text-3xl sm:text-4xl font-extrabold text-slate-900 tracking-tight">Perlindungan Keanekaragaman Hayati Indonesia</h1>
-      <p class="text-slate-500 mt-2">Indonesia adalah salah satu negara megadiverse di dunia. Kebakaran hutan mengancam ekosistem yang telah berevolusi jutaan tahun.</p>
+      <p class="text-slate-500 mt-2">Indonesia adalah salah satu negara megadiverse. Kebakaran hutan mengancam ekosistem yang telah berevolusi jutaan tahun.</p>
     </div>
-
     <div class="grid sm:grid-cols-2 lg:grid-cols-4 gap-4 mt-8">
-      <div class="biodiv-card bg-white rounded-2xl overflow-hidden shadow-sm border border-slate-200">
-        <div class="h-40 overflow-hidden bg-forest-100">
-          <img src="https://images.unsplash.com/photo-1598324789736-4861f89564a0?auto=format&fit=crop&w=600&q=70" class="w-full h-full object-cover" alt="Orangutan" loading="lazy" onerror="this.style.display='none'"/>
-        </div>
+      <div class="bg-white rounded-2xl overflow-hidden shadow-sm border border-slate-200">
+        <div class="h-40 overflow-hidden bg-forest-100"><img src="https://images.unsplash.com/photo-1598324789736-4861f89564a0?auto=format&fit=crop&w=600&q=70" class="w-full h-full object-cover" alt="Orangutan" loading="lazy" onerror="this.style.display='none'"/></div>
         <div class="p-4"><div class="font-bold text-slate-900">Orangutan</div><p class="text-xs text-slate-500 mt-1">Endemik Sumatra & Kalimantan. Kehilangan habitat akibat kebakaran.</p></div>
       </div>
-      <div class="biodiv-card bg-white rounded-2xl overflow-hidden shadow-sm border border-slate-200">
-        <div class="h-40 overflow-hidden bg-forest-100">
-          <img src="https://images.unsplash.com/photo-1610647783143-3f57bdddf7c7?auto=format&fit=crop&w=600&q=70" class="w-full h-full object-cover" alt="Harimau Sumatra" loading="lazy" onerror="this.style.display='none'"/>
-        </div>
-        <div class="p-4"><div class="font-bold text-slate-900">Harimau Sumatra</div><p class="text-xs text-slate-500 mt-1">Populasi kritis. Rentan terhadap fragmentasi habitat akibat karhutla.</p></div>
+      <div class="bg-white rounded-2xl overflow-hidden shadow-sm border border-slate-200">
+        <div class="h-40 overflow-hidden bg-forest-100"><img src="https://images.unsplash.com/photo-1610647783143-3f57bdddf7c7?auto=format&fit=crop&w=600&q=70" class="w-full h-full object-cover" alt="Harimau Sumatra" loading="lazy" onerror="this.style.display='none'"/></div>
+        <div class="p-4"><div class="font-bold text-slate-900">Harimau Sumatra</div><p class="text-xs text-slate-500 mt-1">Populasi kritis, rentan fragmentasi habitat.</p></div>
       </div>
-      <div class="biodiv-card bg-white rounded-2xl overflow-hidden shadow-sm border border-slate-200">
-        <div class="h-40 overflow-hidden bg-forest-100">
-          <img src="https://images.unsplash.com/photo-1552728089-57bdde30beb3?auto=format&fit=crop&w=600&q=70" class="w-full h-full object-cover" alt="Cendrawasih" loading="lazy" onerror="this.style.display='none'"/>
-        </div>
-        <div class="p-4"><div class="font-bold text-slate-900">Cendrawasih</div><p class="text-xs text-slate-500 mt-1">Burung surga endemik Papua, simbol keanekaragaman Indonesia timur.</p></div>
+      <div class="bg-white rounded-2xl overflow-hidden shadow-sm border border-slate-200">
+        <div class="h-40 overflow-hidden bg-forest-100"><img src="https://images.unsplash.com/photo-1552728089-57bdde30beb3?auto=format&fit=crop&w=600&q=70" class="w-full h-full object-cover" alt="Cendrawasih" loading="lazy" onerror="this.style.display='none'"/></div>
+        <div class="p-4"><div class="font-bold text-slate-900">Cendrawasih</div><p class="text-xs text-slate-500 mt-1">Burung surga endemik Papua.</p></div>
       </div>
-      <div class="biodiv-card bg-white rounded-2xl overflow-hidden shadow-sm border border-slate-200">
-        <div class="h-40 overflow-hidden bg-forest-100">
-          <img src="https://images.unsplash.com/photo-1559253664-ca249d4c8cd5?auto=format&fit=crop&w=600&q=70" class="w-full h-full object-cover" alt="Rafflesia" loading="lazy" onerror="this.style.display='none'"/>
-        </div>
-        <div class="p-4"><div class="font-bold text-slate-900">Rafflesia Arnoldii</div><p class="text-xs text-slate-500 mt-1">Bunga terbesar di dunia, endemik hutan hujan Sumatra.</p></div>
+      <div class="bg-white rounded-2xl overflow-hidden shadow-sm border border-slate-200">
+        <div class="h-40 overflow-hidden bg-forest-100"><img src="https://images.unsplash.com/photo-1559253664-ca249d4c8cd5?auto=format&fit=crop&w=600&q=70" class="w-full h-full object-cover" alt="Rafflesia" loading="lazy" onerror="this.style.display='none'"/></div>
+        <div class="p-4"><div class="font-bold text-slate-900">Rafflesia Arnoldii</div><p class="text-xs text-slate-500 mt-1">Bunga terbesar di dunia, endemik Sumatra.</p></div>
       </div>
     </div>
-
     <div class="mt-10 grid lg:grid-cols-2 gap-6">
-      <div class="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm">
-        <h3 class="font-extrabold text-lg text-slate-900 mb-3">🌱 Ekosistem Hutan Hujan Tropis</h3>
-        <p class="text-sm text-slate-600 leading-relaxed">Hutan hujan tropis Indonesia adalah paru-paru dunia dengan keanekaragaman hayati tertinggi. Kebakaran menghancurkan ratusan tahun evolusi ekosistem dalam hitungan hari. Pemulihan membutuhkan puluhan hingga ratusan tahun.</p>
-      </div>
-      <div class="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm">
-        <h3 class="font-extrabold text-lg text-slate-900 mb-3">💧 Ekosistem Gambut</h3>
-        <p class="text-sm text-slate-600 leading-relaxed">Lahan gambut menyimpan karbon dalam jumlah masif. Kebakaran gambut sulit dipadamkan, menghasilkan asap tebal, dan melepaskan emisi besar. Restorasi gambut menjadi prioritas nasional.</p>
-      </div>
-      <div class="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm">
-        <h3 class="font-extrabold text-lg text-slate-900 mb-3">🌾 Ekosistem Savana</h3>
-        <p class="text-sm text-slate-600 leading-relaxed">Savana seperti di Baluran dan Bromo merupakan ekosistem unik dengan flora-fauna khas. Api rumput alami dapat berubah menjadi kebakaran besar saat kekeringan ekstrem.</p>
-      </div>
-      <div class="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm">
-        <h3 class="font-extrabold text-lg text-slate-900 mb-3">🦋 Dampak pada Rantai Makanan</h3>
-        <p class="text-sm text-slate-600 leading-relaxed">Kebakaran merusak basis rantai makanan (tumbuhan & serangga), yang berdampak berantai pada herbivora, karnivora, dan dekomposer. Keseimbangan ekosistem runtuh secara bertahap.</p>
-      </div>
+      <div class="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm"><h3 class="font-extrabold text-lg text-slate-900 mb-3">🌱 Ekosistem Hutan Hujan Tropis</h3><p class="text-sm text-slate-600 leading-relaxed">Hutan hujan tropis Indonesia adalah paru-paru dunia dengan keanekaragaman hayati tertinggi. Kebakaran menghancurkan ratusan tahun evolusi ekosistem dalam hitungan hari.</p></div>
+      <div class="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm"><h3 class="font-extrabold text-lg text-slate-900 mb-3">💧 Ekosistem Gambut</h3><p class="text-sm text-slate-600 leading-relaxed">Lahan gambut menyimpan karbon masif. Kebakaran gambut sulit dipadamkan dan menghasilkan asap tebal. Restorasi gambut menjadi prioritas nasional.</p></div>
+      <div class="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm"><h3 class="font-extrabold text-lg text-slate-900 mb-3">🌾 Ekosistem Savana</h3><p class="text-sm text-slate-600 leading-relaxed">Savana seperti di Baluran dan Bromo merupakan ekosistem unik. Api rumput alami dapat berubah menjadi kebakaran besar saat kekeringan ekstrem.</p></div>
+      <div class="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm"><h3 class="font-extrabold text-lg text-slate-900 mb-3">🦋 Dampak pada Rantai Makanan</h3><p class="text-sm text-slate-600 leading-relaxed">Kebakaran merusak basis rantai makanan, berdampak berantai pada herbivora, karnivora, dan dekomposer. Keseimbangan ekosistem runtuh bertahap.</p></div>
     </div>
-
     <div class="mt-10 bg-gradient-to-br from-forest-800 to-forest-950 rounded-2xl p-6 sm:p-8 text-white">
       <h3 class="text-2xl font-extrabold">Upaya Konservasi & Pemulihan Habitat</h3>
       <div class="grid sm:grid-cols-2 lg:grid-cols-3 gap-4 mt-5">
-        <div class="bg-white/10 backdrop-blur rounded-xl p-4 border border-white/15">
-          <div class="font-bold">🌳 Reboisasi</div>
-          <p class="text-xs text-forest-100/80 mt-1">Penanaman kembali spesies endemik di kawasan bekas terbakar.</p>
-        </div>
-        <div class="bg-white/10 backdrop-blur rounded-xl p-4 border border-white/15">
-          <div class="font-bold">🛡️ Patroli Terpadu</div>
-          <p class="text-xs text-forest-100/80 mt-1">Kolaborasi Manggala Agni, TNI, Polri, dan masyarakat.</p>
-        </div>
-        <div class="bg-white/10 backdrop-blur rounded-xl p-4 border border-white/15">
-          <div class="font-bold">💧 Restorasi Gambut</div>
-          <p class="text-xs text-forest-100/80 mt-1">Pembasahan kembali lahan gambut kering.</p>
-        </div>
-        <div class="bg-white/10 backdrop-blur rounded-xl p-4 border border-white/15">
-          <div class="font-bold">📚 Edukasi Masyarakat</div>
-          <p class="text-xs text-forest-100/80 mt-1">Kampanye kesadaran larangan pembakaran lahan.</p>
-        </div>
-        <div class="bg-white/10 backdrop-blur rounded-xl p-4 border border-white/15">
-          <div class="font-bold">🔬 Riset Ekologi</div>
-          <p class="text-xs text-forest-100/80 mt-1">Pemantauan keanekaragaman hayati pasca kebakaran.</p>
-        </div>
-        <div class="bg-white/10 backdrop-blur rounded-xl p-4 border border-white/15">
-          <div class="font-bold">⚖️ Penegakan Hukum</div>
-          <p class="text-xs text-forest-100/80 mt-1">Sanksi tegas bagi pelaku pembakaran ilegal.</p>
-        </div>
+        <div class="bg-white/10 backdrop-blur rounded-xl p-4 border border-white/15"><div class="font-bold">🌳 Reboisasi</div><p class="text-xs text-forest-100/80 mt-1">Penanaman kembali spesies endemik.</p></div>
+        <div class="bg-white/10 backdrop-blur rounded-xl p-4 border border-white/15"><div class="font-bold">🛡️ Patroli Terpadu</div><p class="text-xs text-forest-100/80 mt-1">Kolaborasi Manggala Agni, TNI, Polri, masyarakat.</p></div>
+        <div class="bg-white/10 backdrop-blur rounded-xl p-4 border border-white/15"><div class="font-bold">💧 Restorasi Gambut</div><p class="text-xs text-forest-100/80 mt-1">Pembasahan kembali lahan gambut kering.</p></div>
+        <div class="bg-white/10 backdrop-blur rounded-xl p-4 border border-white/15"><div class="font-bold">📚 Edukasi Masyarakat</div><p class="text-xs text-forest-100/80 mt-1">Kampanye larangan pembakaran lahan.</p></div>
+        <div class="bg-white/10 backdrop-blur rounded-xl p-4 border border-white/15"><div class="font-bold">🔬 Riset Ekologi</div><p class="text-xs text-forest-100/80 mt-1">Pemantauan pasca kebakaran.</p></div>
+        <div class="bg-white/10 backdrop-blur rounded-xl p-4 border border-white/15"><div class="font-bold">⚖️ Penegakan Hukum</div><p class="text-xs text-forest-100/80 mt-1">Sanksi tegas bagi pelaku pembakaran.</p></div>
       </div>
     </div>
   </section>
 </main>
 
-<!-- ============ PAGE: REPORT ============ -->
+<!-- REPORT -->
 <main id="page-report" class="page hidden">
   <section class="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
     <div>
       <div class="text-[11px] font-bold text-ember-600 tracking-widest uppercase mb-1">Laporan Masyarakat</div>
       <h1 class="text-3xl sm:text-4xl font-extrabold text-slate-900 tracking-tight">Laporkan Indikasi Kebakaran Hutan</h1>
-      <p class="text-slate-500 mt-2">Partisipasi masyarakat membantu respons cepat. Setiap laporan akan diverifikasi sebelum dipublikasikan.</p>
+      <p class="text-slate-500 mt-2">Partisipasi masyarakat membantu respons cepat. Setiap laporan akan diverifikasi.</p>
     </div>
-
     <form id="reportForm" class="mt-8 bg-white rounded-2xl border border-slate-200 shadow-sm p-6 space-y-5" onsubmit="submitReport(event)">
       <div class="grid sm:grid-cols-2 gap-4">
         <div>
           <label class="block text-xs font-bold text-slate-700 mb-1.5">Provinsi *</label>
-          <select id="reportProv" required onchange="updateReportKab(this.value)" class="w-full px-3 py-2.5 rounded-lg border border-slate-200 text-sm bg-white focus:ring-2 focus:ring-forest-500 focus:border-forest-500 outline-none"></select>
+          <select id="reportProv" required onchange="updateReportKab(this.value)" class="w-full px-3 py-2.5 rounded-lg border border-slate-200 text-sm bg-white outline-none"></select>
         </div>
         <div>
           <label class="block text-xs font-bold text-slate-700 mb-1.5">Kabupaten / Kota *</label>
-          <select id="reportKab" required class="w-full px-3 py-2.5 rounded-lg border border-slate-200 text-sm bg-white focus:ring-2 focus:ring-forest-500 focus:border-forest-500 outline-none">
-            <option value="">— Pilih provinsi dulu —</option>
-          </select>
+          <select id="reportKab" required class="w-full px-3 py-2.5 rounded-lg border border-slate-200 text-sm bg-white outline-none"><option value="">— Pilih provinsi dulu —</option></select>
         </div>
       </div>
       <div>
-        <label class="block text-xs font-bold text-slate-700 mb-1.5">Lokasi Detail (Desa / Kecamatan / Patokan) *</label>
-        <input id="reportLoc" type="text" required placeholder="Contoh: Desa Sumberejo, Kec. Paiton, dekat kebun warga" class="w-full px-3 py-2.5 rounded-lg border border-slate-200 text-sm focus:ring-2 focus:ring-forest-500 focus:border-forest-500 outline-none"/>
+        <label class="block text-xs font-bold text-slate-700 mb-1.5">Lokasi Detail *</label>
+        <input id="reportLoc" type="text" required placeholder="Desa/Kecamatan/patokan" class="w-full px-3 py-2.5 rounded-lg border border-slate-200 text-sm outline-none"/>
       </div>
       <div>
         <label class="block text-xs font-bold text-slate-700 mb-1.5">Deskripsi Kejadian *</label>
-        <textarea id="reportDesc" required rows="4" placeholder="Jelaskan kondisi yang terlihat: asap, api, luas area, arah angin, dsb." class="w-full px-3 py-2.5 rounded-lg border border-slate-200 text-sm focus:ring-2 focus:ring-forest-500 focus:border-forest-500 outline-none resize-none"></textarea>
+        <textarea id="reportDesc" required rows="4" placeholder="Jelaskan kondisi yang terlihat" class="w-full px-3 py-2.5 rounded-lg border border-slate-200 text-sm outline-none resize-none"></textarea>
       </div>
       <div class="grid sm:grid-cols-2 gap-4">
-        <div>
-          <label class="block text-xs font-bold text-slate-700 mb-1.5">Waktu Kejadian *</label>
-          <input id="reportTime" type="datetime-local" required class="w-full px-3 py-2.5 rounded-lg border border-slate-200 text-sm focus:ring-2 focus:ring-forest-500 focus:border-forest-500 outline-none"/>
-        </div>
-        <div>
-          <label class="block text-xs font-bold text-slate-700 mb-1.5">Foto Dokumentasi</label>
-          <input id="reportPhoto" type="file" accept="image/*" class="w-full text-xs file:mr-3 file:py-2 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-bold file:bg-forest-50 file:text-forest-800 hover:file:bg-forest-100 text-slate-500"/>
-        </div>
+        <div><label class="block text-xs font-bold text-slate-700 mb-1.5">Waktu Kejadian *</label><input id="reportTime" type="datetime-local" required class="w-full px-3 py-2.5 rounded-lg border border-slate-200 text-sm outline-none"/></div>
+        <div><label class="block text-xs font-bold text-slate-700 mb-1.5">Foto Dokumentasi</label><input id="reportPhoto" type="file" accept="image/*" class="w-full text-xs file:mr-3 file:py-2 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-bold file:bg-forest-50 file:text-forest-800 text-slate-500"/></div>
       </div>
       <div>
         <label class="block text-xs font-bold text-slate-700 mb-1.5">Kontak Pelapor (opsional)</label>
-        <input id="reportContact" type="text" placeholder="Nama / No. HP / Email (akan dijaga kerahasiaannya)" class="w-full px-3 py-2.5 rounded-lg border border-slate-200 text-sm focus:ring-2 focus:ring-forest-500 focus:border-forest-500 outline-none"/>
+        <input id="reportContact" type="text" placeholder="Nama / No. HP / Email" class="w-full px-3 py-2.5 rounded-lg border border-slate-200 text-sm outline-none"/>
       </div>
-
       <div class="pt-4 border-t border-slate-100 flex items-center justify-between flex-wrap gap-3">
-        <p class="text-[11px] text-slate-500 max-w-md">Dengan mengirim, Anda menyatakan laporan ini benar dan dapat diverifikasi. Penyalahgunaan laporan dapat dikenai sanksi.</p>
-        <button type="submit" class="px-6 py-3 rounded-xl bg-forest-700 hover:bg-forest-800 text-white font-bold text-sm transition flex items-center gap-2">
-          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 19l9 2-9-18-9 18 9-2zm0 0v-8"/></svg>
-          Kirim Laporan
-        </button>
+        <p class="text-[11px] text-slate-500 max-w-md">Dengan mengirim, Anda menyatakan laporan ini benar. Penyalahgunaan dapat dikenai sanksi.</p>
+        <button type="submit" class="px-6 py-3 rounded-xl bg-forest-700 hover:bg-forest-800 text-white font-bold text-sm transition flex items-center gap-2">Kirim Laporan</button>
       </div>
     </form>
-
     <div class="mt-8">
       <h3 class="font-extrabold text-slate-900 mb-3">Laporan Terbaru (Demo)</h3>
       <div id="reportsList" class="space-y-2"></div>
@@ -816,7 +588,7 @@ tailwind.config = {
   </section>
 </main>
 
-<!-- ============ PAGE: EDUCATION ============ -->
+<!-- EDUCATION -->
 <main id="page-education" class="page hidden">
   <section class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
     <div class="max-w-3xl">
@@ -824,58 +596,23 @@ tailwind.config = {
       <h1 class="text-3xl sm:text-4xl font-extrabold text-slate-900 tracking-tight">Etika Manusia terhadap Alam Indonesia</h1>
       <p class="text-slate-500 mt-2">Memahami kebakaran hutan bukan hanya persoalan teknis, tetapi juga persoalan moral dan etika terhadap kehidupan.</p>
     </div>
-
     <div class="grid md:grid-cols-2 gap-4 mt-8">
-      <div class="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm">
-        <div class="text-2xl mb-2">🤝</div>
-        <h3 class="font-extrabold text-lg text-slate-900">Tanggung Jawab Manusia terhadap Alam</h3>
-        <p class="text-sm text-slate-600 mt-2 leading-relaxed">Manusia bukan pemilik alam, melainkan pengelola yang bertanggung jawab. Setiap tindakan pembakaran hutan melanggar tanggung jawab moral terhadap ekosistem yang menopang kehidupan.</p>
-      </div>
-      <div class="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm">
-        <div class="text-2xl mb-2">🌿</div>
-        <h3 class="font-extrabold text-lg text-slate-900">Hak Hidup Makhluk Hidup</h3>
-        <p class="text-sm text-slate-600 mt-2 leading-relaxed">Setiap spesies memiliki hak untuk hidup dan bereproduksi. Kebakaran hutan menghilangkan hak hidup ribuan flora, fauna, dan mikroorganisme yang tak terhitung.</p>
-      </div>
-      <div class="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm">
-        <div class="text-2xl mb-2">🦜</div>
-        <h3 class="font-extrabold text-lg text-slate-900">Perlindungan Keanekaragaman Hayati</h3>
-        <p class="text-sm text-slate-600 mt-2 leading-relaxed">Keanekaragaman hayati adalah warisan yang tak tergantikan. Punahnya satu spesies adalah kehilangan permanen bagi ilmu pengetahuan dan keseimbangan ekosistem.</p>
-      </div>
-      <div class="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm">
-        <div class="text-2xl mb-2">⚖️</div>
-        <h3 class="font-extrabold text-lg text-slate-900">Keseimbangan Ekosistem</h3>
-        <p class="text-sm text-slate-600 mt-2 leading-relaxed">Ekosistem bekerja sebagai jaringan kehidupan. Gangguan pada satu komponen (seperti kebakaran) berdampak sistemik pada keseluruhan jaringan.</p>
-      </div>
-      <div class="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm">
-        <div class="text-2xl mb-2">🕊️</div>
-        <h3 class="font-extrabold text-lg text-slate-900">Keadilan Lingkungan</h3>
-        <p class="text-sm text-slate-600 mt-2 leading-relaxed">Masyarakat adat dan komunitas lokal yang paling terdampak kebakaran justru seringkali bukan pihak yang bertanggung jawab. Keadilan lingkungan menuntut perlindungan bagi mereka.</p>
-      </div>
-      <div class="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm">
-        <div class="text-2xl mb-2">♻️</div>
-        <h3 class="font-extrabold text-lg text-slate-900">Keberlanjutan Sumber Daya Alam</h3>
-        <p class="text-sm text-slate-600 mt-2 leading-relaxed">Pemanfaatan sumber daya alam harus dilakukan secara bijaksana untuk menjamin ketersediaan bagi generasi mendatang. Kebakaran hutan menghancurkan keberlanjutan ini.</p>
-      </div>
-      <div class="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm md:col-span-2 bg-gradient-to-br from-forest-800 to-forest-950 text-white border-forest-900">
-        <div class="text-2xl mb-2">👶</div>
-        <h3 class="font-extrabold text-lg">Tanggung Jawab terhadap Generasi Mendatang</h3>
-        <p class="text-sm text-forest-100/85 mt-2 leading-relaxed">Kita meminjam bumi dari anak cucu. Setiap keputusan hari ini menentukan dunia yang akan mereka warisi. Melindungi hutan berarti memuliakan masa depan.</p>
-      </div>
+      <div class="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm"><div class="text-2xl mb-2">🤝</div><h3 class="font-extrabold text-lg text-slate-900">Tanggung Jawab Manusia terhadap Alam</h3><p class="text-sm text-slate-600 mt-2 leading-relaxed">Manusia bukan pemilik alam, melainkan pengelola yang bertanggung jawab.</p></div>
+      <div class="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm"><div class="text-2xl mb-2">🌿</div><h3 class="font-extrabold text-lg text-slate-900">Hak Hidup Makhluk Hidup</h3><p class="text-sm text-slate-600 mt-2 leading-relaxed">Setiap spesies memiliki hak untuk hidup dan bereproduksi.</p></div>
+      <div class="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm"><div class="text-2xl mb-2">🦜</div><h3 class="font-extrabold text-lg text-slate-900">Perlindungan Keanekaragaman Hayati</h3><p class="text-sm text-slate-600 mt-2 leading-relaxed">Keanekaragaman hayati adalah warisan yang tak tergantikan.</p></div>
+      <div class="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm"><div class="text-2xl mb-2">⚖️</div><h3 class="font-extrabold text-lg text-slate-900">Keseimbangan Ekosistem</h3><p class="text-sm text-slate-600 mt-2 leading-relaxed">Gangguan pada satu komponen berdampak sistemik.</p></div>
+      <div class="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm"><div class="text-2xl mb-2">🕊️</div><h3 class="font-extrabold text-lg text-slate-900">Keadilan Lingkungan</h3><p class="text-sm text-slate-600 mt-2 leading-relaxed">Keadilan lingkungan menuntut perlindungan bagi komunitas terdampak.</p></div>
+      <div class="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm"><div class="text-2xl mb-2">♻️</div><h3 class="font-extrabold text-lg text-slate-900">Keberlanjutan SDA</h3><p class="text-sm text-slate-600 mt-2 leading-relaxed">Pemanfaatan SDA harus menjamin ketersediaan generasi mendatang.</p></div>
+      <div class="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm md:col-span-2 bg-gradient-to-br from-forest-800 to-forest-950 text-white"><div class="text-2xl mb-2">👶</div><h3 class="font-extrabold text-lg">Tanggung Jawab terhadap Generasi Mendatang</h3><p class="text-sm text-forest-100/85 mt-2 leading-relaxed">Kita meminjam bumi dari anak cucu. Melindungi hutan berarti memuliakan masa depan.</p></div>
     </div>
-
     <div class="mt-10 p-6 bg-ember-50 rounded-2xl border border-ember-200">
-      <div class="flex items-start gap-3">
-        <svg class="w-6 h-6 text-ember-700 flex-shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"/></svg>
-        <div>
-          <div class="font-bold text-ember-900">"One Forest, Millions of Lives, One Responsibility."</div>
-          <p class="text-sm text-ember-800/90 mt-1">Satu hutan, jutaan kehidupan, satu tanggung jawab. Kalimat ini merangkum inti dari bioetika lingkungan Indonesia.</p>
-        </div>
-      </div>
+      <div class="font-bold text-ember-900">"One Forest, Millions of Lives, One Responsibility."</div>
+      <p class="text-sm text-ember-800/90 mt-1">Satu hutan, jutaan kehidupan, satu tanggung jawab.</p>
     </div>
   </section>
 </main>
 
-<!-- ============ FOOTER ============ -->
+<!-- FOOTER -->
 <footer class="bg-forest-950 text-forest-100 mt-12">
   <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
     <div class="grid md:grid-cols-4 gap-8">
@@ -884,12 +621,9 @@ tailwind.config = {
           <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-forest-500 to-forest-700 flex items-center justify-center">
             <svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 14c-3.5 0-6-2.5-6-6 0-.5 0-1 .2-1.5C7 7 8.5 7.5 10 7 9.5 5 10 3 12 2c2 1 2.5 3 2 5 1.5.5 3 0 3.8-.5.2.5.2 1 .2 1.5 0 3.5-2.5 6-6 6z"/><path stroke-linecap="round" d="M12 22c0-3.5-.5-6-2-8m2 8c0-3.5.5-6 2-8m-2 8v-3"/></svg>
           </div>
-          <div class="leading-tight">
-            <div class="font-extrabold text-white">FOREST ALERT</div>
-            <div class="text-[10px] font-bold text-ember-400 tracking-widest">INDONESIA</div>
-          </div>
+          <div class="leading-tight"><div class="font-extrabold text-white">FOREST ALERT</div><div class="text-[10px] font-bold text-ember-400 tracking-widest">INDONESIA</div></div>
         </div>
-        <p class="text-sm text-forest-200/80 max-w-md">Platform pemantauan, informasi, dan peringatan dini kebakaran hutan untuk seluruh Indonesia. Mendukung perlindungan keanekaragaman hayati dan keberlanjutan ekosistem.</p>
+        <p class="text-sm text-forest-200/80 max-w-md">Platform pemantauan, informasi, dan peringatan dini kebakaran hutan untuk seluruh Indonesia.</p>
         <p class="text-xs text-forest-300/60 mt-3 italic">"One Forest, Millions of Lives, One Responsibility."</p>
       </div>
       <div>
@@ -898,208 +632,241 @@ tailwind.config = {
           <li><button onclick="showPage('map')" class="hover:text-white">Peta Risiko</button></li>
           <li><button onclick="showPage('warning')" class="hover:text-white">Peringatan Dini</button></li>
           <li><button onclick="showPage('biodiversity')" class="hover:text-white">Biodiversitas</button></li>
-          <li><button onclick="showPage('report')" class="hover:text-white">Laporan Masyarakat</button></li>
-          <li><button onclick="showPage('education')" class="hover:text-white">Edukasi Bioetika</button></li>
+          <li><button onclick="showPage('report')" class="hover:text-white">Laporan</button></li>
+          <li><button onclick="showPage('education')" class="hover:text-white">Edukasi</button></li>
         </ul>
       </div>
       <div>
         <div class="font-bold text-sm text-white mb-3">Sumber Data Resmi</div>
-        <ul class="space-y-2 text-sm text-forest-200/80">
-          <li>BMKG</li>
-          <li>BNPB</li>
-          <li>SiPongi+ Kementerian Kehutanan</li>
-          <li>InaRISK</li>
-          <li>Data Geospasial Resmi</li>
-        </ul>
+        <ul class="space-y-2 text-sm text-forest-200/80"><li>BMKG</li><li>BNPB</li><li>SiPongi+</li><li>InaRISK</li></ul>
       </div>
     </div>
     <div class="mt-10 pt-6 border-t border-forest-800/50 text-xs text-forest-300/60 flex flex-col sm:flex-row justify-between gap-2">
-      <div>© 2025 FOREST ALERT INDONESIA. Data saat ini bersifat simulasi (DEMO) untuk tujuan demonstrasi.</div>
+      <div>© 2025 FOREST ALERT INDONESIA · Data simulasi (DEMO)</div>
       <div>Detect the Risk · Protect the Biodiversity · Preserve the Future</div>
     </div>
   </div>
 </footer>
 
-<!-- ============ SCRIPTS ============ -->
+<!-- ==================== SCRIPTS ==================== -->
 <script>
-/* ==================== DATA ==================== */
+console.log('🚀 Forest Alert Indonesia loading...');
+
+/* ============ DATA ============ */
 const RISK_COLORS = {
-  'rendah':        '#22c55e',
-  'sedang':        '#eab308',
-  'tinggi':        '#f97316',
-  'sangat-tinggi': '#dc2626',
-  'tidak-tersedia':'#9ca3af'
+  'rendah':'#22c55e','sedang':'#eab308','tinggi':'#f97316',
+  'sangat-tinggi':'#dc2626','tidak-tersedia':'#9ca3af'
 };
 const RISK_LABELS = {
-  'rendah':'Risiko Rendah',
-  'sedang':'Risiko Sedang',
-  'tinggi':'Risiko Tinggi',
-  'sangat-tinggi':'Risiko Sangat Tinggi',
-  'tidak-tersedia':'Data Belum Tersedia'
+  'rendah':'Risiko Rendah','sedang':'Risiko Sedang','tinggi':'Risiko Tinggi',
+  'sangat-tinggi':'Sangat Tinggi','tidak-tersedia':'Data Belum Tersedia'
 };
 
 const PROVINCES = [
-  // SUMATRA
-  {name:'Aceh', region:'Sumatra', risk:'sedang', temp:31, humid:72, rain:85, hotspots:12, desc:'Sebagian wilayah pesisir dan hutan dataran rendah memiliki potensi kekeringan pada musim kemarau.'},
-  {name:'Sumatera Utara', region:'Sumatra', risk:'sedang', temp:30, humid:75, rain:92, hotspots:18, desc:'Kawasan hutan Tapanuli dan lereng Bukit Barisan relatif aman, namun beberapa area perkebunan perlu pemantauan.'},
-  {name:'Sumatera Barat', region:'Sumatra', risk:'sedang', temp:29, humid:78, rain:110, hotspots:8, desc:'Curah hujan cukup tinggi, namun beberapa titik savana di pesisir perlu diwaspadai.'},
-  {name:'Riau', region:'Sumatra', risk:'sangat-tinggi', temp:33, humid:65, rain:48, hotspots:87, desc:'Lahan gambut luas rentan kebakaran saat kemarau panjang. Hotspot signifikan terdeteksi pada beberapa hari terakhir.'},
-  {name:'Kepulauan Riau', region:'Sumatra', risk:'tinggi', temp:31, humid:70, rain:65, hotspots:22, desc:'Wilayah kepulauan dengan musim kemarau berdampak. Pemantauan hotspot rutin diperlukan.'},
-  {name:'Jambi', region:'Sumatra', risk:'tinggi', temp:32, humid:68, rain:55, hotspots:41, desc:'Kawasan hutan dan perkebunan menampilkan anomali panas. Pencegahan pembakaran lahan menjadi prioritas.'},
-  {name:'Sumatera Selatan', region:'Sumatra', risk:'sangat-tinggi', temp:33, humid:64, rain:42, hotspots:73, desc:'Lahan gambut luas dan suhu tinggi mendorong risiko kebakaran tinggi. Kabut asap potensial lintas provinsi.'},
-  {name:'Bengkulu', region:'Sumatra', risk:'sedang', temp:30, humid:74, rain:88, hotspots:11, desc:'Kondisi relatif lebih basah. Beberapa area hutan lindung perlu pemantauan rutin.'},
-  {name:'Lampung', region:'Sumatra', risk:'tinggi', temp:32, humid:69, rain:58, hotspots:29, desc:'Kawasan Taman Nasional Way Kambas dan Bukit Barisan Selatan memerlukan perhatian khusus pada musim kemarau.'},
-  {name:'Kepulauan Bangka Belitung', region:'Sumatra', risk:'sedang', temp:30, humid:73, rain:75, hotspots:15, desc:'Kondisi hutan tropis pulau dengan curah hujan sedang. Lahan bekas tambang perlu diwaspadai.'},
-
-  // JAWA
-  {name:'Banten', region:'Jawa', risk:'sedang', temp:31, humid:72, rain:70, hotspots:6, desc:'Kawasan Ujung Kulon dan hutan lindung relatif aman, namun pesisir utara perlu kewaspadaan.'},
-  {name:'DKI Jakarta', region:'Jawa', risk:'rendah', temp:30, humid:78, rain:95, hotspots:1, desc:'Wilayah perkotaan, curah hujan cukup, risiko karhutla sangat minimal.'},
-  {name:'Jawa Barat', region:'Jawa', risk:'sedang', temp:29, humid:76, rain:88, hotspots:14, desc:'Kawasan hutan pegunungan Jawa Barat umumnya lembap. Beberapa area savana di selatan perlu pemantauan.'},
-  {name:'Jawa Tengah', region:'Jawa', risk:'sedang', temp:30, humid:74, rain:80, hotspots:19, desc:'Hutan lindung dan kawasan pegunungan relatif aman, namun karhutla lokal masih mungkin terjadi.'},
-  {name:'DI Yogyakarta', region:'Jawa', risk:'rendah', temp:29, humid:77, rain:92, hotspots:2, desc:'Kondisi lingkungan stabil dengan curah hujan cukup.'},
-  {name:'Jawa Timur', region:'Jawa', risk:'tinggi', temp:33, humid:66, rain:45, hotspots:56, desc:'Wilayah prioritas pemantauan. Savana Bromo-Tengger-Semeru, Baluran, dan Alas Purwo rentan karhutla saat kemarau.'},
-
-  // BALI & NT
-  {name:'Bali', region:'Bali & Nusa Tenggara', risk:'sedang', temp:30, humid:73, rain:60, hotspots:7, desc:'Kawasan Taman Nasional Bali Barat dan hutan sekunder perlu kewaspadaan pada kemarau.'},
-  {name:'Nusa Tenggara Barat', region:'Bali & Nusa Tenggara', risk:'tinggi', temp:32, humid:67, rain:44, hotspots:24, desc:'Iklim kering NTB mendorong risiko tinggi pada savana dan hutan sekunder.'},
-  {name:'Nusa Tenggara Timur', region:'Bali & Nusa Tenggara', risk:'tinggi', temp:33, humid:62, rain:35, hotspots:31, desc:'Curah hujan rendah dan suhu tinggi meningkatkan risiko kebakaran savana dan semak.'},
-
-  // KALIMANTAN
-  {name:'Kalimantan Barat', region:'Kalimantan', risk:'tinggi', temp:32, humid:70, rain:62, hotspots:38, desc:'Lahan gambut dan hutan sekunder rentan. Pemantauan hotspot intensif diperlukan.'},
-  {name:'Kalimantan Tengah', region:'Kalimantan', risk:'sangat-tinggi', temp:33, humid:65, rain:40, hotspots:94, desc:'Lahan gambut luas dengan hotspot sangat tinggi. Wilayah paling rentan karhutla di Kalimantan.'},
-  {name:'Kalimantan Selatan', region:'Kalimantan', risk:'tinggi', temp:32, humid:68, rain:52, hotspots:33, desc:'Kawasan hutan sekunder dan lahan gambut dengan risiko tinggi pada kemarau.'},
-  {name:'Kalimantan Timur', region:'Kalimantan', risk:'tinggi', temp:32, humid:69, rain:58, hotspots:45, desc:'Hotspot signifikan, terutama di area bekas tambang dan perkebunan.'},
-  {name:'Kalimantan Utara', region:'Kalimantan', risk:'sedang', temp:31, humid:72, rain:72, hotspots:12, desc:'Hutan hujan tropis yang relatif lembap, namun beberapa hotspot lokal tetap perlu diwaspadai.'},
-
-  // SULAWESI
-  {name:'Sulawesi Utara', region:'Sulawesi', risk:'sedang', temp:30, humid:75, rain:85, hotspots:9, desc:'Curah hujan tinggi, namun savana lokal tetap perlu pemantauan.'},
-  {name:'Gorontalo', region:'Sulawesi', risk:'sedang', temp:30, humid:76, rain:88, hotspots:5, desc:'Hutan tropis dengan curah hujan cukup, kondisi relatif aman.'},
-  {name:'Sulawesi Tengah', region:'Sulawesi', risk:'sedang', temp:31, humid:73, rain:78, hotspots:14, desc:'Kawasan TN Lore Lindu dan sekitarnya perlu pemantauan rutin.'},
-  {name:'Sulawesi Barat', region:'Sulawesi', risk:'tinggi', temp:32, humid:69, rain:56, hotspots:18, desc:'Beberapa hotspot terdeteksi, terutama di lahan kering dan savana.'},
-  {name:'Sulawesi Selatan', region:'Sulawesi', risk:'tinggi', temp:32, humid:68, rain:50, hotspots:26, desc:'Kawasan savana dan hutan sekunder rentan. Pencegahan pembakaran lahan menjadi prioritas.'},
-  {name:'Sulawesi Tenggara', region:'Sulawesi', risk:'sedang', temp:31, humid:72, rain:68, hotspots:11, desc:'Kondisi sedang, beberapa area perlu pemantauan rutin.'},
-
-  // MALUKU
-  {name:'Maluku', region:'Maluku', risk:'sedang', temp:30, humid:74, rain:76, hotspots:8, desc:'Wilayah kepulauan dengan curah hujan cukup. Hutan tropis relatif lembap.'},
-  {name:'Maluku Utara', region:'Maluku', risk:'sedang', temp:30, humid:75, rain:82, hotspots:6, desc:'Hutan tropis lembap dengan risiko relatif rendah.'},
-
-  // PAPUA
-  {name:'Papua', region:'Papua', risk:'sedang', temp:30, humid:76, rain:90, hotspots:10, desc:'Hutan hujan tropis luas dengan curah hujan tinggi. Beberapa area pesisir perlu pemantauan.'},
-  {name:'Papua Barat', region:'Papua', risk:'sedang', temp:30, humid:75, rain:88, hotspots:7, desc:'Hutan tropis dan pesisir dengan kondisi relatif stabil.'},
-  {name:'Papua Selatan', region:'Papua', risk:'tinggi', temp:32, humid:68, rain:48, hotspots:21, desc:'Beberapa area savana dan hutan sekunder rentan karhutla pada kemarau.'},
-  {name:'Papua Tengah', region:'Papua', risk:'sedang', temp:29, humid:78, rain:105, hotspots:4, desc:'Wilayah pegunungan dengan curah hujan tinggi, risiko rendah-sedang.'},
-  {name:'Papua Pegunungan', region:'Papua', risk:'rendah', temp:24, humid:82, rain:140, hotspots:1, desc:'Dataran tinggi lembap, risiko kebakaran hutan sangat rendah.'},
-  {name:'Papua Barat Daya', region:'Papua', risk:'sedang', temp:30, humid:74, rain:80, hotspots:5, desc:'Kepulauan dan hutan tropis dengan risiko sedang.'}
+  {name:'Aceh',region:'Sumatra',risk:'sedang',temp:31,humid:72,rain:85,hotspots:12,desc:'Sebagian pesisir dan hutan dataran rendah berpotensi kekeringan.'},
+  {name:'Sumatera Utara',region:'Sumatra',risk:'sedang',temp:30,humid:75,rain:92,hotspots:18,desc:'Kawasan Tapanuli relatif aman, perkebunan perlu pemantauan.'},
+  {name:'Sumatera Barat',region:'Sumatra',risk:'sedang',temp:29,humid:78,rain:110,hotspots:8,desc:'Curah hujan tinggi, savana pesisir perlu diwaspadai.'},
+  {name:'Riau',region:'Sumatra',risk:'sangat-tinggi',temp:33,humid:65,rain:48,hotspots:87,desc:'Lahan gambut luas rentan kebakaran saat kemarau panjang.'},
+  {name:'Kepulauan Riau',region:'Sumatra',risk:'tinggi',temp:31,humid:70,rain:65,hotspots:22,desc:'Kepulauan dengan musim kemarau berdampak.'},
+  {name:'Jambi',region:'Sumatra',risk:'tinggi',temp:32,humid:68,rain:55,hotspots:41,desc:'Hutan dan perkebunan menampilkan anomali panas.'},
+  {name:'Sumatera Selatan',region:'Sumatra',risk:'sangat-tinggi',temp:33,humid:64,rain:42,hotspots:73,desc:'Lahan gambut luas, kabut asap lintas provinsi potensial.'},
+  {name:'Bengkulu',region:'Sumatra',risk:'sedang',temp:30,humid:74,rain:88,hotspots:11,desc:'Kondisi lebih basah, hutan lindung perlu pemantauan rutin.'},
+  {name:'Lampung',region:'Sumatra',risk:'tinggi',temp:32,humid:69,rain:58,hotspots:29,desc:'TN Way Kambas dan Bukit Barisan Selatan perlu perhatian.'},
+  {name:'Kepulauan Bangka Belitung',region:'Sumatra',risk:'sedang',temp:30,humid:73,rain:75,hotspots:15,desc:'Lahan bekas tambang perlu diwaspadai.'},
+  {name:'Banten',region:'Jawa',risk:'sedang',temp:31,humid:72,rain:70,hotspots:6,desc:'Ujung Kulon relatif aman, pesisir utara perlu kewaspadaan.'},
+  {name:'DKI Jakarta',region:'Jawa',risk:'rendah',temp:30,humid:78,rain:95,hotspots:1,desc:'Wilayah perkotaan, risiko karhutla minimal.'},
+  {name:'Jawa Barat',region:'Jawa',risk:'sedang',temp:29,humid:76,rain:88,hotspots:14,desc:'Hutan pegunungan lembap, savana selatan perlu pemantauan.'},
+  {name:'Jawa Tengah',region:'Jawa',risk:'sedang',temp:30,humid:74,rain:80,hotspots:19,desc:'Karhutla lokal masih mungkin terjadi.'},
+  {name:'DI Yogyakarta',region:'Jawa',risk:'rendah',temp:29,humid:77,rain:92,hotspots:2,desc:'Lingkungan stabil dengan curah hujan cukup.'},
+  {name:'Jawa Timur',region:'Jawa',risk:'tinggi',temp:33,humid:66,rain:45,hotspots:56,desc:'Prioritas pemantauan. Savana Bromo-Tengger-Semeru, Baluran, Alas Purwo rentan.'},
+  {name:'Bali',region:'Bali & Nusa Tenggara',risk:'sedang',temp:30,humid:73,rain:60,hotspots:7,desc:'TN Bali Barat dan hutan sekunder perlu kewaspadaan.'},
+  {name:'Nusa Tenggara Barat',region:'Bali & Nusa Tenggara',risk:'tinggi',temp:32,humid:67,rain:44,hotspots:24,desc:'Iklim kering NTB mendorong risiko tinggi savana.'},
+  {name:'Nusa Tenggara Timur',region:'Bali & Nusa Tenggara',risk:'tinggi',temp:33,humid:62,rain:35,hotspots:31,desc:'Curah hujan rendah dan suhu tinggi.'},
+  {name:'Kalimantan Barat',region:'Kalimantan',risk:'tinggi',temp:32,humid:70,rain:62,hotspots:38,desc:'Gambut dan hutan sekunder rentan.'},
+  {name:'Kalimantan Tengah',region:'Kalimantan',risk:'sangat-tinggi',temp:33,humid:65,rain:40,hotspots:94,desc:'Lahan gambut luas, hotspot sangat tinggi.'},
+  {name:'Kalimantan Selatan',region:'Kalimantan',risk:'tinggi',temp:32,humid:68,rain:52,hotspots:33,desc:'Hutan sekunder dan lahan gambut berisiko.'},
+  {name:'Kalimantan Timur',region:'Kalimantan',risk:'tinggi',temp:32,humid:69,rain:58,hotspots:45,desc:'Hotspot signifikan di bekas tambang dan perkebunan.'},
+  {name:'Kalimantan Utara',region:'Kalimantan',risk:'sedang',temp:31,humid:72,rain:72,hotspots:12,desc:'Hutan hujan lembap, hotspot lokal perlu diwaspadai.'},
+  {name:'Sulawesi Utara',region:'Sulawesi',risk:'sedang',temp:30,humid:75,rain:85,hotspots:9,desc:'Curah hujan tinggi, savana lokal perlu pemantauan.'},
+  {name:'Gorontalo',region:'Sulawesi',risk:'sedang',temp:30,humid:76,rain:88,hotspots:5,desc:'Hutan tropis dengan curah hujan cukup.'},
+  {name:'Sulawesi Tengah',region:'Sulawesi',risk:'sedang',temp:31,humid:73,rain:78,hotspots:14,desc:'TN Lore Lindu perlu pemantauan rutin.'},
+  {name:'Sulawesi Barat',region:'Sulawesi',risk:'tinggi',temp:32,humid:69,rain:56,hotspots:18,desc:'Hotspot di lahan kering dan savana.'},
+  {name:'Sulawesi Selatan',region:'Sulawesi',risk:'tinggi',temp:32,humid:68,rain:50,hotspots:26,desc:'Savana dan hutan sekunder rentan.'},
+  {name:'Sulawesi Tenggara',region:'Sulawesi',risk:'sedang',temp:31,humid:72,rain:68,hotspots:11,desc:'Kondisi sedang, perlu pemantauan rutin.'},
+  {name:'Maluku',region:'Maluku',risk:'sedang',temp:30,humid:74,rain:76,hotspots:8,desc:'Kepulauan dengan curah hujan cukup.'},
+  {name:'Maluku Utara',region:'Maluku',risk:'sedang',temp:30,humid:75,rain:82,hotspots:6,desc:'Hutan tropis lembap dengan risiko relatif rendah.'},
+  {name:'Papua',region:'Papua',risk:'sedang',temp:30,humid:76,rain:90,hotspots:10,desc:'Hutan hujan luas, pesisir perlu pemantauan.'},
+  {name:'Papua Barat',region:'Papua',risk:'sedang',temp:30,humid:75,rain:88,hotspots:7,desc:'Hutan tropis dan pesisir dengan kondisi stabil.'},
+  {name:'Papua Selatan',region:'Papua',risk:'tinggi',temp:32,humid:68,rain:48,hotspots:21,desc:'Savana dan hutan sekunder rentan kemarau.'},
+  {name:'Papua Tengah',region:'Papua',risk:'sedang',temp:29,humid:78,rain:105,hotspots:4,desc:'Pegunungan dengan curah hujan tinggi.'},
+  {name:'Papua Pegunungan',region:'Papua',risk:'rendah',temp:24,humid:82,rain:140,hotspots:1,desc:'Dataran tinggi lembap, risiko sangat rendah.'},
+  {name:'Papua Barat Daya',region:'Papua',risk:'sedang',temp:30,humid:74,rain:80,hotspots:5,desc:'Kepulauan dan hutan tropis dengan risiko sedang.'}
 ];
 
 const REKOMENDASI = {
-  'rendah': ['Pemantauan rutin kondisi lingkungan','Edukasi masyarakat tentang pencegahan karhutla','Pemeliharaan infrastruktur pencegah kebakaran'],
-  'sedang': ['Tingkatkan kewaspadaan pada musim kemarau','Hindari pembakaran lahan terbuka','Pantau informasi cuaca dari BMKG secara berkala'],
-  'tinggi': ['Aktifkan patroli karhutla','Siapkan sumber air & peralatan pemadam','Larang pembakaran lahan tanpa izin','Koordinasi dengan Manggala Agni & BPBD'],
-  'sangat-tinggi': ['Status siaga darurat karhutla','Patroli intensif 24/7','Larangan total pembakaran lahan','Siagakan posko darurat & jalur evakuasi','Koordinasi lintas instansi (TNI, Polri, BNPB)']
+  'rendah':['Pemantauan rutin','Edukasi masyarakat','Pemeliharaan infrastruktur'],
+  'sedang':['Tingkatkan kewaspadaan','Hindari pembakaran terbuka','Pantau info BMKG'],
+  'tinggi':['Aktifkan patroli','Siapkan sumber air','Larang pembakaran lahan','Koordinasi Manggala Agni'],
+  'sangat-tinggi':['Status siaga darurat','Patroli intensif 24/7','Larangan total pembakaran','Siagakan posko darurat','Koordinasi lintas instansi']
 };
 
 const JATIM_AREAS = [
-  {name:'Gunung Arjuno-Welirang', risk:'sedang', desc:'Kawasan hutan pegunungan dengan potensi kebakaran semak & savana di lereng.'},
-  {name:'Bromo-Tengger-Semeru', risk:'tinggi', desc:'Taman Nasional dengan savana kering rentan saat musim kemarau.'},
-  {name:'Taman Nasional Baluran', risk:'tinggi', desc:'Savana "Afrika van Java" dengan ekosistem unik rentan api rumput.'},
-  {name:'Taman Nasional Alas Purwo', risk:'sedang', desc:'Hutan tropis dataran rendah dengan keragaman hayati tinggi.'}
+  {name:'Gunung Arjuno-Welirang',risk:'sedang',lat:-7.75,lng:112.58},
+  {name:'Bromo-Tengger-Semeru',risk:'tinggi',lat:-8.00,lng:112.95},
+  {name:'Taman Nasional Baluran',risk:'tinggi',lat:-7.85,lng:114.38},
+  {name:'Taman Nasional Alas Purwo',risk:'sedang',lat:-8.68,lng:114.45}
 ];
 
 const KABUPATEN = {
-  'Jawa Timur': ['Bangkalan','Banyuwangi','Blitar','Bojonegoro','Bondowoso','Gresik','Jember','Jombang','Kediri','Lamongan','Lumajang','Madiun','Magetan','Malang','Mojokerto','Nganjuk','Ngawi','Pacitan','Pamekasan','Pasuruan','Ponorogo','Probolinggo','Sampang','Sidoarjo','Situbondo','Sumenep','Trenggalek','Tuban','Tulungagung','Kota Batu','Kota Blitar','Kota Kediri','Kota Madiun','Kota Malang','Kota Mojokerto','Kota Pasuruan','Kota Probolinggo','Kota Surabaya'],
-  'Riau': ['Bengkalis','Indragiri Hilir','Indragiri Hulu','Kampar','Kepulauan Meranti','Kuantan Singingi','Pelalawan','Rokan Hilir','Rokan Hulu','Siak','Kota Dumai','Kota Pekanbaru'],
-  'Sumatera Selatan': ['Banyuasin','Empat Lawang','Lahat','Muara Enim','Musi Banyuasin','Musi Rawas','Musi Rawas Utara','Ogan Ilir','Ogan Komering Ilir','Ogan Komering Ulu','OKU Selatan','OKU Timur','Penukal Abab Lematang Ilir','Kota Lubuklinggau','Kota Pagar Alam','Kota Palembang','Kota Prabumulih'],
-  'Kalimantan Tengah': ['Barito Selatan','Barito Timur','Barito Utara','Gunung Mas','Kapuas','Katingan','Kotawaringin Barat','Kotawaringin Timur','Lamandau','Murung Raya','Pulang Pisau','Seruyan','Sukamara','Kota Palangka Raya'],
-  'Jambi': ['Batanghari','Bungo','Kerinci','Merangin','Muaro Jambi','Sarolangun','Tanjung Jabung Barat','Tanjung Jabung Timur','Tebo','Kota Jambi','Kota Sungai Penuh'],
-  'Default': ['Ibukota Provinsi','Kabupaten A','Kabupaten B','Kabupaten C']
+  'Jawa Timur':['Bangkalan','Banyuwangi','Blitar','Bojonegoro','Bondowoso','Gresik','Jember','Jombang','Kediri','Lamongan','Lumajang','Madiun','Magetan','Malang','Mojokerto','Nganjuk','Ngawi','Pacitan','Pamekasan','Pasuruan','Ponorogo','Probolinggo','Sampang','Sidoarjo','Situbondo','Sumenep','Trenggalek','Tuban','Tulungagung','Kota Surabaya','Kota Malang'],
+  'Riau':['Bengkalis','Indragiri Hilir','Kampar','Kepulauan Meranti','Pelalawan','Rokan Hilir','Siak','Kota Pekanbaru','Kota Dumai'],
+  'Sumatera Selatan':['Banyuasin','Lahat','Muara Enim','Musi Banyuasin','Ogan Ilir','Ogan Komering Ilir','Kota Palembang'],
+  'Kalimantan Tengah':['Barito Selatan','Barito Utara','Kapuas','Katingan','Kotawaringin Barat','Kotawaringin Timur','Pulang Pisau','Seruyan','Kota Palangka Raya'],
+  'Jambi':['Batanghari','Bungo','Kerinci','Merangin','Muaro Jambi','Tebo','Kota Jambi'],
+  'Default':['Ibukota Provinsi','Kabupaten A','Kabupaten B']
 };
 
-/* ==================== STATE ==================== */
-let currentPage = 'home';
-let map = null;
-let geojsonLayer = null;
-let provinceLayers = new Map(); // normalized name -> leaflet layer
-let selectedProvinceName = null;
-let activeRiskFilter = 'all';
-let activeRegionFilter = 'all';
-let chartsInitialized = false;
-let jatimMarkers = [];
+/* ============ STATE ============ */
+let currentPage='home';
+let map=null;
+let geojsonLayer=null;
+let provinceLayers=new Map();
+let selectedProvinceName=null;
+let activeRiskFilter='all';
+let activeRegionFilter='all';
+let chartsInitialized=false;
+let jatimMarkers=[];
 
-/* ==================== NAV ==================== */
-function showPage(id) {
+/* ============ NAVIGATION (FIXED) ============ */
+function showPage(id){
+  console.log('[NAV] showPage:', id);
   currentPage = id;
-  document.querySelectorAll('.page').forEach(p => p.classList.add('hidden'));
-  const target = document.getElementById('page-' + id);
-  if (target) {
-    target.classList.remove('hidden');
-    target.classList.remove('page');
-    void target.offsetWidth;
-    target.classList.add('page');
-  }
-  window.scrollTo({top:0, behavior:'instant'});
+  window.location.hash = id;
 
-  // nav highlight
+  document.querySelectorAll('.page').forEach(p => p.classList.add('hidden'));
+  const target = document.getElementById('page-'+id);
+  if (!target) { console.warn('[NAV] Page not found:', id); return; }
+
+  target.classList.remove('hidden');
+  void target.offsetWidth;
+  target.classList.add('page');
+
+  // Nav highlight
   document.querySelectorAll('.nav-btn').forEach(b => {
     b.classList.remove('bg-forest-50','text-forest-800');
     if (b.dataset.nav === id) b.classList.add('bg-forest-50','text-forest-800');
   });
 
+  // Scroll top
+  window.scrollTo({top:0, behavior:'instant'});
+
+  // ====== MAP INIT (CRITICAL FIX) ======
   if (id === 'map') {
-    if (!map) initMap();
-    else setTimeout(()=>map.invalidateSize(), 100);
+    // Pastikan container sudah visible & layout settle
+    requestAnimationFrame(() => {
+      setTimeout(() => {
+        try {
+          if (!map) {
+            console.log('[MAP] Initializing for first time...');
+            initMap();
+          } else {
+            console.log('[MAP] Already exists, refreshing size...');
+            map.invalidateSize();
+            setTimeout(() => map.invalidateSize(), 200);
+          }
+        } catch (err) {
+          console.error('[MAP] Fatal error:', err);
+          showMapError('Inisialisasi peta gagal: ' + err.message);
+        }
+      }, 100);
+    });
   }
-  if (id === 'home') {
-    initDashboardCharts();
-  }
-  if (id === 'report') {
-    populateReportProvinces();
-  }
-  if (id === 'warning') { /* static */ }
-  window.scrollTo(0,0);
+
+  if (id === 'home') initDashboardCharts();
+  if (id === 'report') populateReportProvinces();
 }
 
-function toggleMobileNav() {
-  document.getElementById('mobileNav').classList.toggle('hidden');
-}
+/* ============ MAP ============ */
+function initMap(){
+  console.log('[MAP] initMap() called');
 
-/* ==================== MAP INIT ==================== */
-function initMap() {
-  map = L.map('map', {
-    center: [-2.5, 118],
-    zoom: 5,
-    minZoom: 4,
-    maxZoom: 12,
-    zoomControl: true,
-    attributionControl: true,
-    preferCanvas: true
-  });
+  if (typeof L === 'undefined') {
+    console.error('[MAP] Leaflet not loaded!');
+    showMapError('Leaflet.js gagal dimuat. Periksa koneksi internet Anda.');
+    return;
+  }
 
-  // Base layers
+  const mapEl = document.getElementById('map');
+  if (!mapEl) {
+    console.error('[MAP] #map element not found');
+    return;
+  }
+  console.log('[MAP] Container size:', mapEl.offsetWidth, 'x', mapEl.offsetHeight);
+
+  // Retry jika container belum punya ukuran
+  if (mapEl.offsetHeight < 100) {
+    console.warn('[MAP] Container too small, retrying in 250ms...');
+    setTimeout(initMap, 250);
+    return;
+  }
+
+  try {
+    map = L.map('map', {
+      center: [-2.5, 118],
+      zoom: 5,
+      minZoom: 3,
+      maxZoom: 14,
+      zoomControl: true,
+      attributionControl: true
+      // NOTE: preferCanvas dihilangkan untuk menghindari bug render
+    });
+    console.log('[MAP] Leaflet map created');
+  } catch(e) {
+    console.error('[MAP] L.map failed:', e);
+    showMapError('Gagal membuat peta: ' + e.message);
+    return;
+  }
+
+  // Base tiles
   const osm = L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
     attribution: '&copy; OpenStreetMap contributors',
-    maxZoom: 18
-  });
-  const carto = L.tileLayer('https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png', {
-    attribution: '&copy; OpenStreetMap &copy; CARTO',
-    maxZoom: 19
-  });
-  carto.addTo(map); // cleaner base
+    maxZoom: 19,
+    crossOrigin: true
+  }).addTo(map);
 
-  // Set initial view: whole Indonesia
-  setTimeout(() => {
+  // Hide loader as soon as first tile appears
+  let tilesShown = false;
+  osm.on('tileload', () => {
+    if (!tilesShown) {
+      tilesShown = true;
+      console.log('[MAP] First tile loaded');
+      hideMapLoader();
+    }
+  });
+
+  // Fallback: force hide loader after 2s if tiles slow
+  setTimeout(hideMapLoader, 2000);
+
+  // Fit Indonesia bounds
+  try {
     map.fitBounds([[-11, 94.5], [6.5, 141.5]], { padding: [20, 20] });
-  }, 100);
+    console.log('[MAP] Fit bounds to Indonesia');
+  } catch(e) {
+    console.warn('[MAP] fitBounds failed:', e);
+    map.setView([-2.5, 118], 5);
+  }
 
   // Load GeoJSON
   loadProvinceGeoJSON();
 
-  // Prepare province list sidebar
+  // Sidebar list
   renderProvinceList(PROVINCES);
   updateMiniSummary();
 
   // Filters
   document.querySelectorAll('[data-filter]').forEach(btn => {
+    if (btn.dataset.bound) return;
+    btn.dataset.bound = '1';
     btn.addEventListener('click', () => {
       document.querySelectorAll('[data-filter]').forEach(b => b.classList.remove('active'));
       btn.classList.add('active');
@@ -1108,67 +875,86 @@ function initMap() {
     });
   });
 
-  // Hide loader after timeout (regardless)
-  setTimeout(() => {
-    const loader = document.getElementById('mapLoader');
-    if (loader) loader.style.display = 'none';
-  }, 3500);
+  console.log('[MAP] Init complete ✓');
+}
+
+function hideMapLoader() {
+  const loader = document.getElementById('mapLoader');
+  if (loader) loader.style.display = 'none';
+}
+
+function showMapError(msg) {
+  const loader = document.getElementById('mapLoader');
+  if (!loader) return;
+  loader.style.display = 'flex';
+  loader.innerHTML = `
+    <div class="text-center px-4 max-w-sm">
+      <div class="text-4xl mb-3">⚠️</div>
+      <p class="text-sm font-bold text-slate-800">Peta belum dapat dimuat</p>
+      <p class="text-xs text-slate-600 mt-2">${msg || 'Periksa koneksi internet.'}</p>
+      <button onclick="location.reload()" class="mt-4 px-4 py-2 rounded-lg bg-forest-700 text-white text-xs font-bold">🔄 Muat Ulang</button>
+      <p class="text-[10px] text-slate-400 mt-3">Anda tetap bisa memilih provinsi dari sidebar.</p>
+    </div>`;
 }
 
 async function loadProvinceGeoJSON() {
+  console.log('[GEO] Loading GeoJSON...');
+
   const urls = [
-    'https://cdn.jsdelivr.net/gh/superpikar/indonesia-geojson@master/indonesia.geojson',
-    'https://raw.githubusercontent.com/superpikar/indonesia-geojson/master/indonesia.geojson',
-    'https://cdn.jsdelivr.net/gh/ans-4175/peta-indonesia-geojson@master/indonesia-prov.geojson'
+    'https://cdn.jsdelivr.net/gh/ans-4175/peta-indonesia-geojson@master/indonesia-prov.geojson',
+    'https://raw.githubusercontent.com/ans-4175/peta-indonesia-geojson/master/indonesia-prov.geojson',
+    'https://cdn.jsdelivr.net/gh/superpikar/indonesia-geojson@master/indonesia.geojson'
   ];
+
   let data = null;
   for (const url of urls) {
     try {
+      console.log('[GEO] Trying:', url);
       const res = await fetch(url, { cache: 'force-cache' });
-      if (!res.ok) continue;
-      data = await res.json();
-      if (data && data.features && data.features.length > 0) break;
-    } catch(e) { /* try next */ }
+      if (!res.ok) throw new Error('HTTP ' + res.status);
+      const json = await res.json();
+      if (json && json.features && json.features.length > 10) {
+        data = json;
+        console.log('[GEO] ✅ Loaded from:', url, '| features:', json.features.length);
+        break;
+      }
+    } catch(e) {
+      console.warn('[GEO] ❌ Failed:', url, '-', e.message);
+    }
   }
 
-  const loader = document.getElementById('mapLoader');
   if (!data) {
-    if (loader) loader.innerHTML = `
-      <div class="text-center px-4">
-        <div class="text-3xl mb-2">📡</div>
-        <p class="text-sm font-bold text-slate-800">Gagal memuat batas administrasi provinsi</p>
-        <p class="text-xs text-slate-500 mt-1 max-w-xs">Peta dasar tetap aktif — Anda masih dapat melihat geografi Indonesia. Silakan gunakan sidebar untuk memilih provinsi.</p>
-        <button onclick="loadProvinceGeoJSON()" class="mt-3 px-4 py-2 rounded-lg bg-forest-700 text-white text-xs font-bold">Coba Lagi</button>
-      </div>`;
+    console.error('[GEO] All sources failed');
+    hideMapLoader();
+    showMapError('Gagal memuat batas provinsi. Peta dasar tetap aktif — gunakan sidebar untuk memilih provinsi.');
     return;
   }
 
-  geojsonLayer = L.geoJSON(data, {
-    style: feature => styleProvince(feature),
-    onEachFeature: (feature, layer) => {
-      const rawName = getFeatureName(feature);
-      const norm = normalizeName(rawName);
-      provinceLayers.set(norm, layer);
+  try {
+    geojsonLayer = L.geoJSON(data, {
+      style: feature => styleProvince(feature),
+      onEachFeature: (feature, layer) => {
+        const rawName = getFeatureName(feature);
+        const norm = normalizeName(rawName);
+        provinceLayers.set(norm, layer);
 
-      layer.bindTooltip(rawName, { className: 'province-tooltip', sticky: true, direction: 'top', offset: [0,-4] });
-      layer.on({
-        mouseover: e => {
-          e.target.setStyle({ weight: 3, fillOpacity: 0.92 });
-          e.target.bringToFront();
-        },
-        mouseout: e => {
-          if (selectedProvinceName !== norm) {
-            e.target.setStyle(styleProvince(feature));
-          } else {
-            e.target.setStyle({ weight: 3, fillOpacity: 0.92 });
-          }
-        },
-        click: () => selectProvinceByNorm(norm, rawName)
-      });
-    }
-  }).addTo(map);
+        layer.bindTooltip(rawName, { className:'province-tooltip', sticky:true, direction:'top', offset:[0,-4] });
 
-  if (loader) loader.style.display = 'none';
+        layer.on({
+          mouseover: e => { e.target.setStyle({ weight:3, fillOpacity:0.92 }); e.target.bringToFront(); },
+          mouseout: e => {
+            if (selectedProvinceName !== norm) e.target.setStyle(styleProvince(feature));
+          },
+          click: () => selectProvinceByNorm(norm, rawName)
+        });
+      }
+    }).addTo(map);
+    console.log('[GEO] ✅ Layer rendered on map');
+    hideMapLoader();
+  } catch(e) {
+    console.error('[GEO] Render failed:', e);
+    showMapError('Gagal render batas provinsi: ' + e.message);
+  }
 }
 
 function getFeatureName(feature) {
@@ -1179,8 +965,7 @@ function getFeatureName(feature) {
 function normalizeName(s) {
   return String(s).toLowerCase()
     .replace(/^(provinsi|prov\.?|propinsi)\s+/,'')
-    .replace(/\s+/g,' ')
-    .trim();
+    .replace(/\s+/g,' ').trim();
 }
 
 function findProvinceData(name) {
@@ -1189,8 +974,7 @@ function findProvinceData(name) {
 }
 
 function styleProvince(feature) {
-  const rawName = getFeatureName(feature);
-  const data = findProvinceData(rawName);
+  const data = findProvinceData(getFeatureName(feature));
   const risk = data ? data.risk : 'tidak-tersedia';
   const dimmed = (activeRiskFilter !== 'all' && risk !== activeRiskFilter) ||
                  (activeRegionFilter !== 'all' && (!data || data.region !== activeRegionFilter));
@@ -1204,16 +988,14 @@ function styleProvince(feature) {
 }
 
 function selectProvinceByNorm(norm, displayName) {
-  // find matching data
   const data = PROVINCES.find(p => normalizeName(p.name) === norm) || findProvinceData(displayName);
   const finalName = data ? data.name : displayName;
 
-  // Highlight layer
   if (geojsonLayer) {
     geojsonLayer.eachLayer(layer => {
       const n = normalizeName(getFeatureName(layer.feature));
       if (n === norm) {
-        layer.setStyle({ weight: 3.5, fillOpacity: 0.95, color: '#052e16' });
+        layer.setStyle({ weight:3.5, fillOpacity:0.95, color:'#052e16' });
         layer.bringToFront();
         selectedProvinceName = norm;
       } else {
@@ -1237,41 +1019,38 @@ function openDetailPanel(data) {
   badge.style.color = '#fff';
   document.getElementById('detailUpdated').textContent = 'Diperbarui: ' + new Date().toLocaleString('id-ID');
 
-  document.getElementById('detailTemp').textContent = data.temp ? data.temp + '°C' : '—';
-  document.getElementById('detailHumid').textContent = data.humid ? data.humid + '%' : '—';
-  document.getElementById('detailRain').textContent = data.rain ? data.rain + ' mm' : '—';
-  document.getElementById('detailHotspot').textContent = data.hotspots !== undefined ? data.hotspots + ' titik' : '—';
-
-  document.getElementById('detailDesc').textContent = data.desc || 'Data kondisi wilayah belum tersedia.';
+  document.getElementById('detailTemp').textContent = data.temp ? data.temp+'°C' : '—';
+  document.getElementById('detailHumid').textContent = data.humid ? data.humid+'%' : '—';
+  document.getElementById('detailRain').textContent = data.rain ? data.rain+' mm' : '—';
+  document.getElementById('detailHotspot').textContent = data.hotspots !== undefined ? data.hotspots+' titik' : '—';
+  document.getElementById('detailDesc').textContent = data.desc || 'Data belum tersedia.';
 
   const recs = REKOMENDASI[risk] || ['Data rekomendasi belum tersedia.'];
   document.getElementById('detailRecs').innerHTML = recs.map(r =>
     `<li class="flex items-start gap-1.5"><span class="text-forest-600 mt-0.5">✓</span><span>${r}</span></li>`
   ).join('');
 
-  // Jawa Timur special
   const jatimBlock = document.getElementById('detailJatim');
   if (data.name === 'Jawa Timur') {
     jatimBlock.classList.remove('hidden');
-    document.getElementById('detailJatimList').innerHTML = JATIM_AREAS.map(a => `
-      <div class="flex items-center justify-between p-2 rounded-lg bg-slate-50 border border-slate-100">
-        <span class="font-semibold text-slate-800">${a.name}</span>
-        <span class="text-[10px] font-bold px-2 py-0.5 rounded-full text-white" style="background:${RISK_COLORS[a.risk]}">${RISK_LABELS[a.risk].replace('Risiko ','')}</span>
-      </div>
-    `).join('');
-    focusJawaTimurMarkers();
+    document.getElementById('detailJatimList').innerHTML = JATIM_AREAS.map(a =>
+      `<div class="flex items-center justify-between p-2 rounded-lg bg-slate-50 border border-slate-100">
+        <span class="font-semibold text-slate-800 text-[11px]">${a.name}</span>
+        <span class="text-[9px] font-bold px-1.5 py-0.5 rounded-full text-white" style="background:${RISK_COLORS[a.risk]}">${RISK_LABELS[a.risk].replace('Risiko ','')}</span>
+      </div>`).join('');
+    focusJatimMarkers();
   } else {
     jatimBlock.classList.add('hidden');
     clearJatimMarkers();
   }
 
-  // Pan map to province
+  // Pan to province
   if (map && geojsonLayer) {
     geojsonLayer.eachLayer(layer => {
       if (normalizeName(getFeatureName(layer.feature)) === normalizeName(data.name)) {
         try {
           const b = layer.getBounds();
-          if (b.isValid()) map.fitBounds(b, { padding: [40, 40], maxZoom: 7 });
+          if (b.isValid()) map.fitBounds(b, { padding:[40,40], maxZoom:7 });
         } catch(e){}
       }
     });
@@ -1281,36 +1060,24 @@ function openDetailPanel(data) {
 function closeDetailPanel() {
   document.getElementById('detailPanel').classList.add('hidden-panel');
   selectedProvinceName = null;
-  if (geojsonLayer) {
-    geojsonLayer.eachLayer(layer => layer.setStyle(styleProvince(layer.feature)));
-  }
+  if (geojsonLayer) geojsonLayer.eachLayer(layer => layer.setStyle(styleProvince(layer.feature)));
 }
 
-/* ==================== JAWA TIMUR ==================== */
+/* ============ JAWA TIMUR ============ */
 function focusJawaTimur() {
   showPage('map');
-  setTimeout(() => {
-    if (!map) return;
-    selectProvinceByNorm('jawa timur', 'Jawa Timur');
-  }, 350);
+  setTimeout(() => selectProvinceByNorm('jawa timur', 'Jawa Timur'), 500);
 }
 
-function focusJawaTimurMarkers() {
+function focusJatimMarkers() {
   clearJatimMarkers();
   if (!map) return;
-  const areas = [
-    {name:'Arjuno-Welirang', lat:-7.75, lng:112.58, color:'#eab308'},
-    {name:'Bromo-Tengger-Semeru', lat:-8.00, lng:112.95, color:'#f97316'},
-    {name:'TN Baluran', lat:-7.85, lng:114.38, color:'#f97316'},
-    {name:'TN Alas Purwo', lat:-8.68, lng:114.45, color:'#eab308'}
-  ];
-  areas.forEach(a => {
+  JATIM_AREAS.forEach(a => {
     const icon = L.divIcon({
-      className: '',
-      html: `<div class="marker-pin" style="background:${a.color}"></div>`,
-      iconSize: [22,22], iconAnchor: [11,22]
+      className:'', html:`<div class="marker-pin" style="background:${RISK_COLORS[a.risk]}"></div>`,
+      iconSize:[22,22], iconAnchor:[11,22]
     });
-    const m = L.marker([a.lat, a.lng], {icon}).addTo(map).bindPopup(`<b>${a.name}</b><br/><small>Kawasan prioritas Jawa Timur</small>`);
+    const m = L.marker([a.lat, a.lng], {icon}).addTo(map).bindPopup(`<b>${a.name}</b>`);
     jatimMarkers.push(m);
   });
 }
@@ -1320,7 +1087,7 @@ function clearJatimMarkers() {
   jatimMarkers = [];
 }
 
-/* ==================== SIDEBAR LIST ==================== */
+/* ============ SIDEBAR ============ */
 function renderProvinceList(items) {
   const list = document.getElementById('provinceList');
   if (!list) return;
@@ -1328,319 +1095,10 @@ function renderProvinceList(items) {
     list.innerHTML = '<p class="text-xs text-slate-400 text-center py-3">Tidak ada provinsi yang cocok.</p>';
     return;
   }
-  list.innerHTML = items.map(p => `
-    <button onclick="selectFromSidebar('${p.name.replace(/'/g,"\\'")}')" class="w-full text-left px-2.5 py-2 rounded-lg hover:bg-slate-50 flex items-center justify-between gap-2 group">
+  list.innerHTML = items.map(p =>
+    `<button onclick="selectFromSidebar('${p.name.replace(/'/g,"\\'")}')" class="w-full text-left px-2.5 py-2 rounded-lg hover:bg-slate-50 flex items-center justify-between gap-2 group">
       <div class="flex items-center gap-2 min-w-0">
         <span class="legend-swatch flex-shrink-0" style="background:${RISK_COLORS[p.risk]}"></span>
         <span class="text-xs font-semibold text-slate-700 truncate group-hover:text-forest-800">${p.name}</span>
       </div>
-      <span class="text-[10px] text-slate-400 flex-shrink-0">${p.hotspots}</span>
-    </button>
-  `).join('');
-  document.getElementById('provinceCount').textContent = items.length;
-}
-
-function selectFromSidebar(name) {
-  selectProvinceByNorm(normalizeName(name), name);
-}
-
-function filterProvinces(query) {
-  const q = query.toLowerCase().trim();
-  if (!q) {
-    renderProvinceList(filterByFilters());
-    document.getElementById('searchResults').classList.add('hidden');
-    return;
-  }
-
-  // Province matches
-  const provMatches = PROVINCES.filter(p => p.name.toLowerCase().includes(q));
-
-  // Kabupaten matches
-  const kabMatches = [];
-  Object.keys(KABUPATEN).forEach(prov => {
-    if (prov === 'Default') return;
-    KABUPATEN[prov].forEach(kab => {
-      if (kab.toLowerCase().includes(q)) {
-        kabMatches.push({prov, kab});
-      }
-    });
-  });
-
-  const sr = document.getElementById('searchResults');
-  if (!provMatches.length && !kabMatches.length) {
-    sr.innerHTML = '<div class="px-3 py-2 text-xs text-slate-400">Tidak ada hasil.</div>';
-    sr.classList.remove('hidden');
-    return;
-  }
-
-  let html = '';
-  if (provMatches.length) {
-    html += provMatches.slice(0,5).map(p => `
-      <button onclick="selectFromSidebar('${p.name.replace(/'/g,"\\'")}');document.getElementById('searchResults').classList.add('hidden')" class="w-full text-left px-3 py-2 hover:bg-slate-50 flex items-center gap-2">
-        <span class="legend-swatch" style="background:${RISK_COLORS[p.risk]}"></span>
-        <span class="text-xs font-semibold text-slate-800">${p.name}</span>
-        <span class="text-[10px] text-slate-400 ml-auto">Provinsi</span>
-      </button>
-    `).join('');
-  }
-  if (kabMatches.length) {
-    html += kabMatches.slice(0,5).map(m => `
-      <button onclick="selectFromSidebar('${m.prov.replace(/'/g,"\\'")}');document.getElementById('searchResults').classList.add('hidden')" class="w-full text-left px-3 py-2 hover:bg-slate-50 flex items-center gap-2">
-        <span class="w-2 h-2 rounded-full bg-forest-500"></span>
-        <span class="text-xs font-semibold text-slate-800">${m.kab}</span>
-        <span class="text-[10px] text-slate-400 ml-auto">${m.prov}</span>
-      </button>
-    `).join('');
-  }
-  sr.innerHTML = html;
-  sr.classList.remove('hidden');
-  renderProvinceList(provMatches.length ? provMatches : filterByFilters());
-}
-
-function filterByFilters() {
-  return PROVINCES.filter(p => {
-    if (activeRiskFilter !== 'all' && p.risk !== activeRiskFilter) return false;
-    if (activeRegionFilter !== 'all' && p.region !== activeRegionFilter) return false;
-    return true;
-  });
-}
-
-function applyRegionFilter() {
-  activeRegionFilter = document.getElementById('regionFilter').value;
-  applyMapFilters();
-}
-
-function applyMapFilters() {
-  // Update sidebar
-  renderProvinceList(filterByFilters());
-  // Update map style
-  if (geojsonLayer) {
-    geojsonLayer.eachLayer(layer => layer.setStyle(styleProvince(layer.feature)));
-  }
-}
-
-/* ==================== MINI SUMMARY ==================== */
-function updateMiniSummary() {
-  const counts = {rendah:0, sedang:0, tinggi:0, 'sangat-tinggi':0};
-  PROVINCES.forEach(p => { if (counts[p.risk] !== undefined) counts[p.risk]++; });
-  document.getElementById('miniRendah').textContent = counts.rendah;
-  document.getElementById('miniSedang').textContent = counts.sedang;
-  document.getElementById('miniTinggi').textContent = counts.tinggi;
-  document.getElementById('miniSangat').textContent = counts['sangat-tinggi'];
-
-  // Update home stats
-  const totalHotspots = PROVINCES.reduce((s,p) => s + (p.hotspots||0), 0);
-  const el1 = document.getElementById('statHotspot'); if (el1) el1.textContent = totalHotspots;
-  const el2 = document.getElementById('statRisk'); if (el2) el2.textContent = counts.tinggi + counts['sangat-tinggi'];
-
-  const dr = document.getElementById('dashRendah'); if (dr) dr.textContent = counts.rendah;
-  const ds = document.getElementById('dashSedang'); if (ds) ds.textContent = counts.sedang;
-  const dt = document.getElementById('dashTinggi'); if (dt) dt.textContent = counts.tinggi;
-  const dg = document.getElementById('dashSangat'); if (dg) dg.textContent = counts['sangat-tinggi'];
-}
-
-function resetMapView() {
-  if (map) map.fitBounds([[-11, 94.5], [6.5, 141.5]], { padding: [20, 20] });
-  closeDetailPanel();
-  activeRiskFilter = 'all';
-  activeRegionFilter = 'all';
-  document.querySelectorAll('[data-filter]').forEach(b => b.classList.remove('active'));
-  document.querySelector('[data-filter="all"]').classList.add('active');
-  const rf = document.getElementById('regionFilter'); if (rf) rf.value = 'all';
-  applyMapFilters();
-}
-
-/* ==================== DASHBOARD CHARTS ==================== */
-function initDashboardCharts() {
-  if (chartsInitialized) return;
-  chartsInitialized = true;
-  updateMiniSummary();
-
-  const counts = {rendah:0, sedang:0, tinggi:0, 'sangat-tinggi':0};
-  PROVINCES.forEach(p => { if (counts[p.risk] !== undefined) counts[p.risk]++; });
-
-  // Risk distribution chart
-  const ctx1 = document.getElementById('chartRiskDist');
-  if (ctx1) {
-    new Chart(ctx1, {
-      type: 'bar',
-      data: {
-        labels: ['Rendah','Sedang','Tinggi','Sangat Tinggi'],
-        datasets: [{
-          data: [counts.rendah, counts.sedang, counts.tinggi, counts['sangat-tinggi']],
-          backgroundColor: ['#22c55e','#eab308','#f97316','#dc2626'],
-          borderRadius: 8,
-          barThickness: 42
-        }]
-      },
-      options: {
-        responsive: true, maintainAspectRatio: false,
-        plugins: { legend: { display: false } },
-        scales: {
-          y: { beginAtZero: true, grid: { color:'#f1f5f9' }, ticks: { color:'#64748b', font:{size:11} } },
-          x: { grid: { display:false }, ticks: { color:'#475569', font:{size:11, weight:'600'} } }
-        }
-      }
-    });
-  }
-
-  // Top 5 hotspot
-  const top5 = [...PROVINCES].sort((a,b) => (b.hotspots||0)-(a.hotspots||0)).slice(0,5);
-  const ctx2 = document.getElementById('chartTopHotspot');
-  if (ctx2) {
-    new Chart(ctx2, {
-      type: 'bar',
-      data: {
-        labels: top5.map(p => p.name),
-        datasets: [{
-          data: top5.map(p => p.hotspots||0),
-          backgroundColor: top5.map(p => RISK_COLORS[p.risk]),
-          borderRadius: 8,
-          barThickness: 18
-        }]
-      },
-      options: {
-        indexAxis: 'y',
-        responsive: true, maintainAspectRatio: false,
-        plugins: { legend: { display: false } },
-        scales: {
-          x: { beginAtZero: true, grid: { color:'#f1f5f9' }, ticks: { color:'#64748b', font:{size:11} } },
-          y: { grid: { display:false }, ticks: { color:'#334155', font:{size:10, weight:'600'} } }
-        }
-      }
-    });
-  }
-
-  // Trend chart
-  const ctx3 = document.getElementById('chartTrend');
-  if (ctx3) {
-    const days = [];
-    const values = [];
-    for (let i = 13; i >= 0; i--) {
-      const d = new Date(); d.setDate(d.getDate() - i);
-      days.push(d.toLocaleDateString('id-ID', {day:'2-digit', month:'short'}));
-      values.push(Math.floor(120 + Math.random()*180 + (i<4? 80:0)));
-    }
-    new Chart(ctx3, {
-      type: 'line',
-      data: {
-        labels: days,
-        datasets: [{
-          label: 'Hotspot',
-          data: values,
-          borderColor: '#ea580c',
-          backgroundColor: 'rgba(234,88,12,.12)',
-          fill: true,
-          tension: 0.35,
-          pointRadius: 3,
-          pointBackgroundColor: '#ea580c',
-          borderWidth: 2.5
-        }]
-      },
-      options: {
-        responsive: true, maintainAspectRatio: false,
-        plugins: { legend: { display: false } },
-        scales: {
-          y: { beginAtZero: true, grid:{color:'#f1f5f9'}, ticks:{color:'#64748b', font:{size:11}} },
-          x: { grid:{display:false}, ticks:{color:'#94a3b8', font:{size:10}} }
-        }
-      }
-    });
-  }
-}
-
-/* ==================== REPORT FORM ==================== */
-const reports = [
-  {loc:'Desa Sumberejo, Kec. Paiton, Probolinggo', prov:'Jawa Timur', time:'2 jam lalu', status:'Terverifikasi', desc:'Asap tebal terlihat di area savana, api kecil.'},
-  {loc:'Kec. Tapung, Kampar', prov:'Riau', time:'5 jam lalu', status:'Sedang Ditinjau', desc:'Indikasi pembakaran lahan di lahan gambut.'},
-  {loc:'Kec. Sukamara, Kab. Sukamara', prov:'Kalimantan Tengah', time:'8 jam lalu', status:'Menunggu Verifikasi', desc:'Laporan warga tentang titik api kecil.'},
-  {loc:'Kec. Wongsorejo, Banyuwangi', prov:'Jawa Timur', time:'12 jam lalu', status:'Tidak Terkonfirmasi', desc:'Asap berasal dari aktivitas bukan karhutla.'}
-];
-
-const STATUS_STYLE = {
-  'Menunggu Verifikasi': 'bg-slate-100 text-slate-700 border-slate-200',
-  'Sedang Ditinjau': 'bg-amber-50 text-amber-700 border-amber-200',
-  'Terverifikasi': 'bg-green-50 text-green-700 border-green-200',
-  'Tidak Terkonfirmasi': 'bg-red-50 text-red-700 border-red-200'
-};
-
-function populateReportProvinces() {
-  const sel = document.getElementById('reportProv');
-  if (sel.options.length > 1) return;
-  PROVINCES.forEach(p => {
-    const o = document.createElement('option');
-    o.value = p.name;
-    o.textContent = p.name;
-    sel.appendChild(o);
-  });
-  renderReports();
-}
-
-function updateReportKab(prov) {
-  const sel = document.getElementById('reportKab');
-  sel.innerHTML = '<option value="">— Pilih kabupaten/kota —</option>';
-  const list = KABUPATEN[prov] || KABUPATEN['Default'];
-  list.forEach(k => {
-    const o = document.createElement('option');
-    o.value = k; o.textContent = k;
-    sel.appendChild(o);
-  });
-}
-
-function submitReport(e) {
-  e.preventDefault();
-  const prov = document.getElementById('reportProv').value;
-  const kab = document.getElementById('reportKab').value;
-  const loc = document.getElementById('reportLoc').value;
-  const desc = document.getElementById('reportDesc').value;
-
-  const newReport = {
-    loc: `${loc}, ${kab}`, prov, time:'Baru saja', status:'Menunggu Verifikasi', desc
-  };
-  reports.unshift(newReport);
-  renderReports();
-
-  // Success notification
-  const toast = document.createElement('div');
-  toast.className = 'fixed bottom-6 right-6 z-[9999] bg-forest-700 text-white px-5 py-3 rounded-xl shadow-2xl font-semibold text-sm flex items-center gap-2 fade-in';
-  toast.innerHTML = '<svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg> Laporan terkirim & menunggu verifikasi';
-  document.body.appendChild(toast);
-  setTimeout(() => { toast.style.transition='opacity .3s'; toast.style.opacity='0'; setTimeout(()=>toast.remove(), 300); }, 3000);
-
-  e.target.reset();
-  document.getElementById('reportKab').innerHTML = '<option value="">— Pilih provinsi dulu —</option>';
-}
-
-function renderReports() {
-  const list = document.getElementById('reportsList');
-  if (!list) return;
-  list.innerHTML = reports.map(r => `
-    <div class="bg-white rounded-xl border border-slate-200 p-4 shadow-sm">
-      <div class="flex items-start justify-between gap-2 flex-wrap">
-        <div class="min-w-0 flex-1">
-          <div class="font-bold text-sm text-slate-900">${r.loc}</div>
-          <div class="text-[11px] text-slate-500 mt-0.5">${r.prov} · ${r.time}</div>
-          <p class="text-xs text-slate-600 mt-2">${r.desc}</p>
-        </div>
-        <span class="text-[10px] font-bold px-2 py-1 rounded-full border ${STATUS_STYLE[r.status]} whitespace-nowrap">${r.status}</span>
-      </div>
-    </div>
-  `).join('');
-}
-
-/* ==================== INIT ==================== */
-document.addEventListener('DOMContentLoaded', () => {
-  updateMiniSummary();
-  initDashboardCharts();
-  // Set default time in report form
-  const timeInput = document.getElementById('reportTime');
-  if (timeInput) {
-    const now = new Date();
-    now.setMinutes(now.getMinutes() - now.getTimezoneOffset());
-    timeInput.value = now.toISOString().slice(0,16);
-  }
-});
-</script>
-
-</body>
-</html>
+      <span class="text
